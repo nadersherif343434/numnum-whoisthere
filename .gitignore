@@ -1,0 +1,9 @@
+**/__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+Thumbs.db
+artifacts_quick/
+numnum_whoisthere_Phase1/artifacts/models.joblib
+numnum_whoisthere_Phase1/data/
+numnum_whoisthere_Phase2/data/

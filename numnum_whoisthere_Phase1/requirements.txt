@@ -1,0 +1,10 @@
+gradio>=6,<7
+scikit-learn>=1.5
+imbalanced-learn>=0.13
+numpy
+pandas
+scipy
+joblib
+matplotlib
+pillow
+reportlab

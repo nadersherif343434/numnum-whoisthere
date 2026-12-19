@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="en" data-theme="lando-neon">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NUMNUM — Who Is There? · Liquid Glass ML Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css?v=5" />
+</head>
+<body>
+  <div id="scroll-progress" aria-hidden="true"></div>
+  <!-- SVG optical refraction filter (available for glass accents) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <filter id="liquid-glass-refract" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.014 0.018" numOctaves="2" seed="7" result="noise" />
+        <feGaussianBlur in="noise" stdDeviation="2.5" result="softNoise" />
+        <feDisplacementMap in="SourceGraphic" in2="softNoise" scale="14" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Always-Active Living Mesh Background -->
+  <canvas id="living-canvas" aria-hidden="true"></canvas>
+  <div class="noise-overlay" aria-hidden="true"></div>
+
+  <!-- Intro Aperture Reveal -->
+  <div id="aperture-overlay" aria-hidden="true">
+    <div class="aperture-ring glass-orb">
+      <span class="aperture-monogram">NN</span>
+    </div>
+    <span class="aperture-caption">Initializing Liquid Glass ML Studio</span>
+  </div>
+
+  <!-- Top Left Brand Pill -->
+  <a href="#hero" class="top-brand-pill glass-surface" data-cursor="HOME" data-scroll-to="#hero">
+    <span class="pulse-dot"></span>
+    <span>NUMNUM</span>
+  </a>
+
+  <!-- Top Center Morphing Dynamic Island -->
+  <div class="island-anchor">
+    <div id="dynamic-island" class="dynamic-island" role="region" aria-label="Status and Controls">
+      <div class="island-bar" id="island-toggle-area" data-cursor="OPEN">
+        <div class="island-left">
+          <span class="pulse-dot"></span>
+          <span class="island-section-label" id="island-section">Hero · Live</span>
+        </div>
+        <span class="island-time" id="island-clock">--:--</span>
+        <button class="island-toggle-btn" id="island-expand-btn" type="button" aria-label="Toggle controls">
+          <i data-lucide="chevron-down" style="width:15px;height:15px;"></i>
+        </button>
+      </div>
+
+      <div class="island-drawer">
+        <div class="island-drawer-inner">
+          <div class="micro-label" style="font-size:0.62rem;">Liquid Glass Theme Engine</div>
+          <div class="theme-swatches">
+            <button type="button" class="theme-chip active" data-set-theme="lando-neon" data-cursor="THEME">
+              <span class="swatch-dot" style="background:linear-gradient(135deg,#0e0f11,#d2ff00);"></span>
+              <span>Neon</span>
+            </button>
+            <button type="button" class="theme-chip" data-set-theme="ios-frost" data-cursor="THEME">
+              <span class="swatch-dot" style="background:linear-gradient(135deg,#edf2f8,#0066ff);"></span>
+              <span>Frost</span>
+            </button>
+            <button type="button" class="theme-chip" data-set-theme="midnight-aurora" data-cursor="THEME">
+              <span class="swatch-dot" style="background:linear-gradient(135deg,#050a18,#00f0ff,#a855f7);"></span>
+              <span>Aurora</span>
+            </button>
+            <button type="button" class="theme-chip" data-set-theme="solar-papaya" data-cursor="THEME">
+              <span class="swatch-dot" style="background:linear-gradient(135deg,#110c09,#ff6b00,#ffb020);"></span>
+              <span>Papaya</span>
+            </button>
+          </div>
+          <div class="island-controls-row">
+            <button type="button" class="mini-pill-btn" id="btn-snap-mode" data-cursor="TOGGLE">
+              <i data-lucide="magnet" style="width:13px;height:13px;"></i>
+              <span id="snap-label">Free-Roam</span>
+            </button>
+            <button type="button" class="mini-pill-btn" id="btn-reset-layout" data-cursor="RESET">
+              <i data-lucide="rotate-ccw" style="width:13px;height:13px;"></i>
+              <span>Reset Layout</span>
+            </button>
+            <button type="button" class="mini-pill-btn" id="btn-calm-motion" data-cursor="TOGGLE">
+              <i data-lucide="sparkles" style="width:13px;height:13px;"></i>
+              <span id="calm-label">60fps Live</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Right Menu Trigger -->
+  <button type="button" id="menu-open-btn" class="top-menu-pill glass-surface" data-cursor="MENU">
+    <i data-lucide="layout-grid" style="width:14px;height:14px;"></i>
+    <span>Menu</span>
+  </button>
+
+  <!-- 7 Draggable Floating Liquid Glass Orbs & Widgets -->
+  <div id="widget-layer" aria-label="Interactive floating widgets">
+    <!-- 1. Optical Crystal Home Orb (matches user's reference liquid glass Home icon) -->
+    <div id="w-home" class="drag-widget widget-orb-home glass-orb" data-cursor="DRAG" title="Drag anywhere · Double-click to reset · Click for Hero">
+      <i data-lucide="home"></i>
+      <span>Home</span>
+    </div>
+
+    <!-- 2. Live Clock / Location Widget -->
+    <div id="w-clock" class="drag-widget widget-clock glass-surface" data-cursor="DRAG" title="Drag anywhere · Double-click to reset">
+      <i data-lucide="map-pin" style="width:16px;height:16px;color:var(--accent);flex:none;"></i>
+      <div>
+        <div class="widget-clock-val" id="widget-clock-val">--:--:--</div>
+        <div class="micro-label" style="font-size:0.58rem;">Cairo · FCIT</div>
+      </div>
+    </div>
+
+    <!-- 3. Ambient Audio / Vibe Pill -->
+    <div id="w-vibe" class="drag-widget widget-vibe glass-surface" data-cursor="DRAG" title="Click to toggle ambient sound · Drag anywhere">
+      <span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+      <span id="vibe-label">Vibe Off</span>
+    </div>
+
+    <!-- 4. Best Model 3D Badge -->
+    <div id="w-badge" class="drag-widget widget-badge glass-surface" data-cursor="DRAG" title="Drag anywhere · Double-click to reset">
+      <span class="micro-label" style="font-size:0.58rem;">Best Classifier</span>
+      <strong>97.60%</strong>
+      <span style="font-size:0.68rem;color:var(--muted);">KNN · PCA(50)</span>
+    </div>
+
+    <!-- 5. Theme Cycle Orb -->
+    <div id="w-theme" class="drag-widget widget-theme-orb glass-orb" data-cursor="THEME" title="Click to cycle theme · Drag anywhere">
+      <i data-lucide="palette" style="width:22px;height:22px;color:var(--accent);"></i>
+    </div>
+
+    <!-- 6. Unsupervised Cluster Pill -->
+    <div id="w-cluster" class="drag-widget widget-cluster-pill glass-surface" data-cursor="DRAG" title="Drag anywhere · Double-click to reset">
+      <span class="pulse-dot"></span>
+      <span>K-Means · K=8</span>
+    </div>
+
+    <!-- 7. Quick-Draw Launcher Orb -->
+    <div id="w-draw" class="drag-widget widget-draw-orb glass-orb" data-cursor="DRAW" title="Click to jump to live canvas · Drag anywhere">
+      <i data-lucide="pen-tool" style="width:18px;height:18px;"></i>
+      <span>Draw</span>
+    </div>
+  </div>
+
+  <!-- Full-Screen 2×2 Liquid Glass Overlay Menu -->
+  <div id="overlay-menu" aria-hidden="true">
+    <button type="button" id="menu-close-btn" class="menu-close-btn glass-surface" data-cursor="CLOSE">
+      <i data-lucide="x" style="width:15px;height:15px;"></i>
+      <span>Close</span>
+    </button>
+
+    <nav class="menu-links" aria-label="Primary navigation">
+      <a href="#hero" class="menu-link" data-preview="p-hero" data-cursor="OPEN">
+        <span class="num">01</span><span>Hero Studio</span>
+      </a>
+      <a href="#story" class="menu-link" data-preview="p-story" data-cursor="OPEN">
+        <span class="num">02</span><span>Phase 1 &amp; 2</span>
+      </a>
+      <a href="#stats" class="menu-link" data-preview="p-stats" data-cursor="OPEN">
+        <span class="num">03</span><span>Metrics</span>
+      </a>
+      <a href="#results" class="menu-link" data-preview="p-results" data-cursor="OPEN">
+        <span class="num">04</span><span>Leaderboard</span>
+      </a>
+      <a href="#playground" class="menu-link" data-preview="p-story" data-cursor="OPEN">
+        <span class="num">05</span><span>Live Canvas</span>
+      </a>
+      <a href="#graphs" class="menu-link" data-preview="p-drops" data-cursor="OPEN">
+        <span class="num">06</span><span>All 18 Graphs</span>
+      </a>
+      <a href="#drops" class="menu-link" data-preview="p-drops" data-cursor="OPEN">
+        <span class="num">07</span><span>Artifacts</span>
+      </a>
+    </nav>
+
+    <div class="menu-preview-grid" id="menu-preview-grid">
+      <div class="menu-preview-card glass-card" id="p-hero">
+        <img src="/charts/p1/samples.png" alt="MNIST handwritten samples" />
+        <div class="meta">
+          <div class="micro-label" style="color:var(--accent);font-size:0.6rem;">Dataset · 70K Digits</div>
+          <div style="font-weight:700;font-size:0.95rem;">NumNum Hero Studio</div>
+        </div>
+      </div>
+      <div class="menu-preview-card glass-card" id="p-story">
+        <img src="/charts/p2/kmeans_pca2d.png" alt="K-Means 2D PCA map" />
+        <div class="meta">
+          <div class="micro-label" style="color:var(--accent);font-size:0.6rem;">Phase 2 · Unsupervised</div>
+          <div style="font-weight:700;font-size:0.95rem;">K-Means &amp; Live Canvas</div>
+        </div>
+      </div>
+      <div class="menu-preview-card glass-card" id="p-stats">
+        <img src="/charts/p1/model_accuracy.png" alt="Model accuracy comparison" />
+        <div class="meta">
+          <div class="micro-label" style="color:var(--accent);font-size:0.6rem;">Phase 1 · 5-Fold CV</div>
+          <div style="font-weight:700;font-size:0.95rem;">97.60% Test Accuracy</div>
+        </div>
+      </div>
+      <div class="menu-preview-card glass-card" id="p-drops">
+        <img src="/charts/p2/agglom_dendrogram.png" alt="Agglomerative Ward dendrogram" />
+        <div class="meta">
+          <div class="micro-label" style="color:var(--accent);font-size:0.6rem;">Hierarchical Analysis</div>
+          <div style="font-weight:700;font-size:0.95rem;">Artifacts &amp; Prototypes</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main>
+    <!-- 1. Asymmetric Hero Section -->
+    <section id="hero" class="hero" data-section-name="Hero · Live">
+      <div class="section-wrap hero-grid">
+        <div>
+          <div class="hero-kicker">
+            <span class="accent-pill-tag"><span class="pulse-dot"></span>FCIT · Machine Learning Project</span>
+            <span class="micro-label">Phase 01 + Phase 02 + Bonus Studio</span>
+          </div>
+
+          <h1 class="hero-title font-display">
+            <span>NUMNUM</span><br />
+            <span class="stroke-line">WHO IS</span><br />
+            <span class="accent-text">THERE?</span>
+          </h1>
+
+          <p class="hero-sub">
+            Dual-phase MNIST handwritten digit intelligence — combining a <strong>97.60% KNN classifier</strong> and <strong>10-model voting ensemble</strong> with target-free <strong>K-Means &amp; Ward clustering</strong>, wrapped in tactile iPhone-grade Liquid Glass.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#playground" class="glass-btn primary" data-scroll-to="#playground" data-cursor="DRAW">
+              <i data-lucide="pen-tool" style="width:16px;height:16px;"></i>
+              <span>Launch Live Canvas</span>
+            </a>
+            <a href="#story" class="glass-btn" data-scroll-to="#story" data-cursor="VIEW">
+              <span>Explore Pipeline</span>
+              <i data-lucide="arrow-down-right" style="width:16px;height:16px;"></i>
+            </a>
+            <button type="button" class="glass-btn" id="hero-reset-btn" data-cursor="RESET">
+              <i data-lucide="rotate-ccw" style="width:15px;height:15px;"></i>
+              <span>Reset Orbs</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="hero-card-stage">
+          <div class="hero-telemetry glass-card" data-tilt>
+            <div class="telemetry-top">
+              <span class="micro-label">Live Telemetry · Zero Retrain</span>
+              <span class="accent-pill-tag" id="backend-status-tag">Connecting…</span>
+            </div>
+
+            <div class="telemetry-digit-display">
+              <div class="scan-line" aria-hidden="true"></div>
+              <img id="hero-sample-img" src="/charts/p1/mean_images.png" alt="MNIST prototype sample" />
+            </div>
+
+            <div class="telemetry-stats-row">
+              <div class="telemetry-mini">
+                <strong>97.60%</strong>
+                <span>KNN Test</span>
+              </div>
+              <div class="telemetry-mini">
+                <strong>K = 8</strong>
+                <span>K-Means</span>
+              </div>
+              <div class="telemetry-mini">
+                <strong>10</strong>
+                <span>Voters</span>
+              </div>
+            </div>
+
+            <div class="hero-widget-hint">
+              <span>Grab &amp; toss any floating glass orb</span>
+              <span class="accent-text" id="hero-digit-label">Sample #7</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Story into Pinned Horizontal Scroll Gallery -->
+    <section id="story" class="story-section" data-section-name="Story · Gallery">
+      <div class="story-pin-inner" id="story-pin">
+        <div class="story-headline-wrap">
+          <div>
+            <span class="micro-label">Supervised × Unsupervised Architecture</span>
+            <h2 class="story-title font-display">FROM RAW PIXELS TO <span class="accent-text">PURE STRUCTURE</span></h2>
+          </div>
+          <p style="max-width:380px;color:var(--muted);font-size:0.94rem;">
+            Scroll smoothly through the two-phase ML journey — strict label removal, PCA compression, elbow selection, and dendrogram trap avoidance.
+          </p>
+        </div>
+
+        <div class="gallery-track" id="gallery-track">
+          <article class="gallery-card glass-card" style="--tilt:-2.2deg;" data-cursor="VIEW">
+            <div class="gallery-img-frame">
+              <img src="/charts/p1/class_distribution.png" alt="MNIST class distribution" />
+            </div>
+            <span class="micro-label">01 · Data Preparation</span>
+            <h3>70,000 Balanced Digits</h3>
+            <p>Counts how many images exist for each digit (0–9). All bars are nearly the same height, so training is fair.</p>
+            <div class="story-takeaway">Takeaway: Balanced dataset — no oversampling needed.</div>
+          </article>
+
+          <article class="gallery-card glass-card" style="--tilt:1.8deg;" data-cursor="VIEW">
+            <div class="gallery-img-frame">
+              <img src="/charts/p1/tuning_knn.png" alt="KNN hyperparameter tuning" />
+            </div>
+            <span class="micro-label">02 · Phase 1 Champion</span>
+            <h3>Distance-Weighted KNN</h3>
+            <p>Tests how many neighbors (K) KNN should check before guessing a digit. The peak marks the best setting.</p>
+            <div class="story-takeaway">Takeaway: KNN wins with 97.84% CV / 97.60% test accuracy.</div>
+          </article>
+
+          <article class="gallery-card glass-card" style="--tilt:-1.6deg;" data-cursor="VIEW">
+            <div class="gallery-img-frame">
+              <img src="/charts/p2/kmeans_elbow_silhouette.png" alt="K-Means elbow and silhouette analysis" />
+            </div>
+            <span class="micro-label">03 · K-Means Selection</span>
+            <h3>Inertia + Silhouette</h3>
+            <p>Tests K = 2 to 15 groups with no labels. The elbow bend shows where more groups stop adding much value.</p>
+            <div class="story-takeaway">Takeaway: K = 8 hits the sweet spot (Sil 0.1054, balance 1.95x).</div>
+          </article>
+
+          <article class="gallery-card glass-card" style="--tilt:2.1deg;" data-cursor="VIEW">
+            <div class="gallery-img-frame">
+              <img src="/charts/p2/agglom_linkage_comparison.png" alt="Agglomerative linkage comparison" />
+            </div>
+            <span class="micro-label">04 · Linkage Trap</span>
+            <h3>Beyond Raw Silhouette</h3>
+            <p>Compares Ward, Complete, Average, and Single linkage. Single scored high only by dumping 100% into one huge pile.</p>
+            <div class="story-takeaway">Takeaway: Ward at cutoff 61.16 (K = 15) creates healthy groups.</div>
+          </article>
+
+          <article class="gallery-card glass-card" style="--tilt:-1.4deg;" data-cursor="VIEW">
+            <div class="gallery-img-frame">
+              <img src="/charts/p2/kmeans_prototypes.png" alt="K-Means centroid prototypes" />
+            </div>
+            <span class="micro-label">05 · Unsupervised Recovery</span>
+            <h3>Archetypes Without Labels</h3>
+            <p>Shows the average image inside each unlabeled cluster. Even without reading labels, clear digit shapes emerge.</p>
+            <div class="story-takeaway">Takeaway: Pixel similarity alone rediscovers digit archetypes.</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Animated Stats & Neon Accent Wipe -->
+    <section id="stats" class="stats-section" data-section-name="Metrics · Odometer">
+      <div class="section-wrap">
+        <div class="stats-banner glass-card" id="stats-banner">
+          <div class="stats-wipe-bg" id="stats-wipe-bg" aria-hidden="true"></div>
+          <div class="stats-header">
+            <div>
+              <span class="micro-label">Verified Experiment Telemetry</span>
+              <h2 class="stats-title font-display">NUMBERS IN <span class="accent-text">MOTION</span></h2>
+            </div>
+            <span class="accent-pill-tag">5-Fold CV · PCA(30) &amp; PCA(50)</span>
+          </div>
+
+          <div class="odometer-grid">
+            <div class="odo-card">
+              <div class="odo-value" data-target="70000" data-decimals="0">0</div>
+              <div class="odo-label">MNIST Digit Records</div>
+              <div class="odo-sub">60K Train · 10K Test · 784 Features</div>
+            </div>
+            <div class="odo-card">
+              <div class="odo-value" data-target="97.84" data-decimals="2" data-suffix="%">0%</div>
+              <div class="odo-label">Peak 5-Fold CV Accuracy</div>
+              <div class="odo-sub">KNN (PCA 50, Distance-Weighted)</div>
+            </div>
+            <div class="odo-card">
+              <div class="odo-value" data-target="97.60" data-decimals="2" data-suffix="%">0%</div>
+              <div class="odo-label">Best Test Accuracy</div>
+              <div class="odo-sub">Zero Retraining · best_classifier.joblib</div>
+            </div>
+            <div class="odo-card">
+              <div class="odo-value" data-target="73.10" data-decimals="2" data-suffix="%">0%</div>
+              <div class="odo-label">Variance Retained</div>
+              <div class="odo-sub">PCA(30) on 5,000 Unlabeled Records</div>
+            </div>
+            <div class="odo-card">
+              <div class="odo-value" data-target="10" data-decimals="0">0</div>
+              <div class="odo-label">Voting Ensemble Models</div>
+              <div class="odo-sub">Hard &amp; Soft Consensus Breakdown</div>
+            </div>
+            <div class="odo-card">
+              <div class="odo-value" data-target="121" data-decimals="0">0</div>
+              <div class="odo-label">Border Pixels Pruned</div>
+              <div class="odo-sub">VarianceThreshold Feature Hygiene</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Interactive Showcase / Results Table -->
+    <section id="results" class="results-section" data-section-name="Models · Leaderboard">
+      <div class="section-wrap">
+        <div class="section-head">
+          <div>
+            <span class="micro-label">Hover Any Row to Reveal Live Chart Preview</span>
+            <h2 class="section-title font-display">MODEL <span class="accent-text">STANDINGS</span></h2>
+          </div>
+          <span class="accent-pill-tag">8 Benchmarked Pipelines</span>
+        </div>
+
+        <div class="results-table-wrap glass-card" id="results-table">
+          <div class="results-row header">
+            <span class="hide-sm">#</span>
+            <span>Algorithm</span>
+            <span class="hide-md">Badge</span>
+            <span>CV / Sil</span>
+            <span>Test / K</span>
+            <span class="hide-md">Configuration</span>
+          </div>
+          <div id="results-rows-body"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Live MNIST Liquid Glass Playground -->
+    <section id="playground" class="playground-section" data-section-name="Live · Playground">
+      <div class="section-wrap">
+        <div class="section-head">
+          <div>
+            <span class="micro-label">Powered Directly by best_classifier.joblib &amp; best_clustering.joblib</span>
+            <h2 class="section-title font-display">LIVE <span class="accent-text">PLAYGROUND</span></h2>
+          </div>
+          <span class="accent-pill-tag"><span class="pulse-dot"></span>Real-Time Inference</span>
+        </div>
+
+        <div class="playground-grid">
+          <!-- Left: Draw Canvas / Feature Sliders / Upload CSV -->
+          <div class="draw-panel glass-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="micro-label">Bonus Part 1 · Input Mode</span>
+              <span class="micro-label" style="color:var(--accent);">28×28 MNIST Prep</span>
+            </div>
+
+            <div class="input-mode-tabs" role="tablist" aria-label="Input mode">
+              <button type="button" class="mode-tab active" data-mode="draw" role="tab">Draw Canvas</button>
+              <button type="button" class="mode-tab" data-mode="sliders" role="tab">Feature Sliders</button>
+              <button type="button" class="mode-tab" data-mode="csv" role="tab">Upload CSV</button>
+            </div>
+
+            <div class="algo-switch" role="group" aria-label="Clustering algorithm">
+              <button type="button" class="algo-btn active" data-algo="kmeans">K-Means (K=8)</button>
+              <button type="button" class="algo-btn" data-algo="agglomerative">Ward (K=15)</button>
+            </div>
+
+            <!-- Mode 1: Freehand Canvas -->
+            <div id="pane-draw" class="mode-pane active">
+              <div class="canvas-frame" data-cursor="DRAW">
+                <canvas id="digit-canvas" width="280" height="280"></canvas>
+                <div class="canvas-hint" id="canvas-hint">Sketch here or tap 0–9</div>
+              </div>
+
+              <div>
+                <div class="micro-label" style="margin-bottom:0.45rem;font-size:0.62rem;">Load Real MNIST Test Sample</div>
+                <div class="sample-strip" id="sample-strip">
+                  <button type="button" class="sample-chip" data-digit="0">0</button>
+                  <button type="button" class="sample-chip" data-digit="1">1</button>
+                  <button type="button" class="sample-chip" data-digit="2">2</button>
+                  <button type="button" class="sample-chip" data-digit="3">3</button>
+                  <button type="button" class="sample-chip" data-digit="4">4</button>
+                  <button type="button" class="sample-chip" data-digit="5">5</button>
+                  <button type="button" class="sample-chip" data-digit="6">6</button>
+                  <button type="button" class="sample-chip active" data-digit="7">7</button>
+                  <button type="button" class="sample-chip" data-digit="8">8</button>
+                  <button type="button" class="sample-chip" data-digit="9">9</button>
+                </div>
+              </div>
+
+              <div class="draw-actions">
+                <button type="button" id="btn-predict" class="glass-btn primary" data-cursor="OPEN">
+                  <i data-lucide="zap" style="width:15px;height:15px;"></i>
+                  <span>Predict &amp; Cluster</span>
+                </button>
+                <button type="button" id="btn-clear" class="glass-btn" data-cursor="CLEAR">
+                  <i data-lucide="eraser" style="width:15px;height:15px;"></i>
+                  <span>Clear</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Mode 2: PCA Feature Sliders (Bonus Part 1 Option 2) -->
+            <div id="pane-sliders" class="mode-pane">
+              <div class="slider-preview-row">
+                <div class="slider-preview-box">
+                  <img id="slider-preview-img" src="/charts/p1/mean_images.png" alt="Reconstructed digit preview" />
+                </div>
+                <div style="display:flex;flex-direction:column;gap:0.45rem;">
+                  <label class="micro-label" for="slider-preset-select" style="font-size:0.6rem;">Initialize From Sample</label>
+                  <select id="slider-preset-select" class="glass-select">
+                    <option value="blank">Blank</option>
+                    <option value="0">Sample Digit 0</option>
+                    <option value="1">Sample Digit 1</option>
+                    <option value="2">Sample Digit 2</option>
+                    <option value="3" selected>Sample Digit 3</option>
+                    <option value="4">Sample Digit 4</option>
+                    <option value="5">Sample Digit 5</option>
+                    <option value="6">Sample Digit 6</option>
+                    <option value="7">Sample Digit 7</option>
+                    <option value="8">Sample Digit 8</option>
+                    <option value="9">Sample Digit 9</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="sliders-grid" id="sliders-grid">
+                <div class="micro-label" style="grid-column:1/-1;">Loading 16 PCA feature sliders…</div>
+              </div>
+
+              <button type="button" id="btn-sliders-submit" class="glass-btn primary" data-cursor="OPEN">
+                <i data-lucide="sliders" style="width:15px;height:15px;"></i>
+                <span>Submit Sliders</span>
+              </button>
+            </div>
+
+            <!-- Mode 3: Batch CSV Upload (Bonus Part 1 Option 1) -->
+            <div id="pane-csv" class="mode-pane">
+              <div class="csv-drop-zone">
+                <i data-lucide="file-spreadsheet" style="width:24px;height:24px;color:var(--accent);"></i>
+                <div style="font-size:0.8rem;font-weight:600;">Upload MNIST CSV (784 pixel columns)</div>
+                <div style="font-size:0.7rem;color:var(--muted);">Any label/target/class column is automatically excluded for Phase 2 clustering.</div>
+                <input type="file" id="csv-file-input" accept=".csv" />
+              </div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.55rem;">
+                <a href="/api/sample-csv" class="glass-btn" download="sample_mnist_test.csv" data-cursor="DOWNLOAD">
+                  <i data-lucide="download" style="width:14px;height:14px;"></i>
+                  <span>Sample CSV</span>
+                </a>
+                <button type="button" id="btn-csv-submit" class="glass-btn primary" data-cursor="OPEN">
+                  <i data-lucide="upload" style="width:14px;height:14px;"></i>
+                  <span>Run Batch</span>
+                </button>
+              </div>
+
+              <div id="csv-results-wrap" class="csv-results-wrap" style="display:none;"></div>
+            </div>
+
+            <div class="pg-status" id="pg-status">Ready — pick a real MNIST sample, draw a digit, tweak sliders, or upload a CSV.</div>
+          </div>
+
+          <!-- Right: Live Classification + 10-Model Voting + Cluster + 5 Nearest Neighbors -->
+          <div class="output-panel">
+            <div class="pred-summary-card glass-card">
+              <div class="pred-hero-badge" id="pred-badge">–</div>
+              <div>
+                <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0.5rem;">
+                  <span class="micro-label" id="pred-model-label">Phase 1 · KNN Best Classifier</span>
+                  <span class="accent-text" style="font-family:'JetBrains Mono',monospace;font-size:0.86rem;font-weight:700;" id="pred-conf-label">—% conf</span>
+                </div>
+                <div class="prob-bars" id="prob-bars"></div>
+              </div>
+            </div>
+
+            <div class="voters-card glass-card">
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.5rem;">
+                <span class="micro-label">10-Model Hard &amp; Soft Voting Breakdown</span>
+                <span class="accent-pill-tag" id="vote-consensus-tag">Hard: – · Soft: –</span>
+              </div>
+              <div class="voters-grid" id="voters-grid">
+                <div class="micro-label" style="padding:0.6rem 0;">Run inference to inspect all 10 voters.</div>
+              </div>
+            </div>
+
+            <div class="cluster-card glass-card">
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.5rem;">
+                <span class="micro-label" id="cluster-algo-label">Phase 2 · Unsupervised Cluster &amp; 5 Nearest Records</span>
+                <span class="accent-pill-tag" id="cluster-id-tag">Cluster: –</span>
+              </div>
+              <div class="nearest-strip" id="nearest-strip">
+                <div class="neighbor-tile centroid">
+                  <div style="width:58px;height:58px;display:grid;place-items:center;color:var(--muted);font-size:0.7rem;">C*</div>
+                  <span>Centroid</span>
+                </div>
+                <div class="neighbor-tile"><span>#1</span></div>
+                <div class="neighbor-tile"><span>#2</span></div>
+                <div class="neighbor-tile"><span>#3</span></div>
+                <div class="neighbor-tile"><span>#4</span></div>
+                <div class="neighbor-tile"><span>#5</span></div>
+              </div>
+              <div class="cluster-dist-wrap">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span class="micro-label" style="font-size:0.6rem;">Cluster Record Distribution (Highlighted = Assigned)</span>
+                  <span class="micro-label" id="cluster-dist-total" style="font-size:0.6rem;">5,000 records</span>
+                </div>
+                <div class="cluster-dist-bars" id="cluster-dist-bars"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5B. All 18 Phase 1 & Phase 2 Graphs Explorer -->
+    <section id="graphs" class="graphs-section" data-section-name="All 18 · Graphs">
+      <div class="section-wrap">
+        <div class="section-head">
+          <div>
+            <span class="micro-label">Click Any Graph Anywhere on the Site to Open Full-Screen Lightbox</span>
+            <h2 class="section-title font-display">ALL 18 <span class="accent-text">GRAPHS</span></h2>
+          </div>
+          <div class="graphs-toolbar" role="tablist" aria-label="Filter graphs by phase">
+            <button type="button" class="filter-pill active" data-graph-filter="all">All (18)</button>
+            <button type="button" class="filter-pill" data-graph-filter="Phase 1">Phase 1 (8)</button>
+            <button type="button" class="filter-pill" data-graph-filter="Phase 2">Phase 2 (10)</button>
+          </div>
+        </div>
+
+        <div class="graphs-grid" id="graphs-grid"></div>
+      </div>
+    </section>
+
+    <!-- 6. Parallax Drops / Featured Artifacts -->
+    <section id="drops" class="drops-section" data-section-name="Artifacts · Drops">
+      <div class="section-wrap">
+        <div class="section-head">
+          <div>
+            <span class="micro-label">Scroll-Linked Parallax · Holographic Edge Shine</span>
+            <h2 class="section-title font-display">VISUAL <span class="accent-text">ARTIFACTS</span></h2>
+          </div>
+        </div>
+
+        <div class="drops-grid">
+          <article class="drop-card glass-card" data-parallax="-32" data-cursor="VIEW">
+            <div class="holo-shine" aria-hidden="true"></div>
+            <div class="drop-img"><img src="/charts/p1/confusion_matrices.png" alt="Phase 1 confusion matrices" /></div>
+            <div class="drop-body">
+              <span class="micro-label">Drop 01 · Phase 1</span>
+              <h3>Confusion Matrices</h3>
+              <p>A grid comparing the real digit to the model's guess. Bright diagonal squares mean correct predictions.</p>
+              <div class="drop-takeaway">Takeaway: Most mix-ups are look-alikes like 4↔9 and 3↔8.</div>
+            </div>
+          </article>
+
+          <article class="drop-card glass-card" data-parallax="24" data-cursor="VIEW">
+            <div class="holo-shine" aria-hidden="true"></div>
+            <div class="drop-img"><img src="/charts/p2/comparison_overview.png" alt="K-Means vs Agglomerative overview" /></div>
+            <div class="drop-body">
+              <span class="micro-label">Drop 02 · Phase 2</span>
+              <h3>Head-to-Head Matrix</h3>
+              <p>Compares K-Means (K=8) directly against Ward (K=15) on cluster quality score and group balance.</p>
+              <div class="drop-takeaway">Takeaway: K-Means wins Phase 2 — cleaner score &amp; direct predict().</div>
+            </div>
+          </article>
+
+          <article class="drop-card glass-card" data-parallax="-42" data-cursor="VIEW">
+            <div class="holo-shine" aria-hidden="true"></div>
+            <div class="drop-img"><img src="/charts/p2/agglom_prototypes.png" alt="Agglomerative Ward cluster prototypes" /></div>
+            <div class="drop-body">
+              <span class="micro-label">Drop 03 · Hierarchy</span>
+              <h3>Ward Prototypes</h3>
+              <p>The average 28×28 image inside each of the 15 Ward clusters, separated by writing slant and stroke thickness.</p>
+              <div class="drop-takeaway">Takeaway: Fine digit sub-styles appear without any labels.</div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 7. Three-Zone Liquid Glass Footer + Infinite Marquee -->
+  <footer class="site-footer" data-section-name="Footer">
+    <div class="section-wrap">
+      <div class="footer-panel glass-card">
+        <div class="footer-three-zone">
+          <div class="footer-links">
+            <a href="#hero" data-scroll-to="#hero">Hero</a>
+            <a href="#story" data-scroll-to="#story">Gallery</a>
+            <a href="#stats" data-scroll-to="#stats">Metrics</a>
+            <a href="#results" data-scroll-to="#results">Standings</a>
+            <a href="#playground" data-scroll-to="#playground">Canvas</a>
+            <a href="#graphs" data-scroll-to="#graphs">18 Graphs</a>
+          </div>
+
+          <div class="footer-emblem">
+            <div class="emblem-mark glass-orb">NN</div>
+            <div style="font-family:'Syne',sans-serif;font-weight:800;letter-spacing:-0.02em;">Future University in Egypt</div>
+            <div class="footer-team">Nader Sherif · Ahmed Badr · Hamza Sayed</div>
+            <div class="micro-label" style="font-size:0.58rem;margin-top:0.25rem;">Dr. Hanaa Mobarez · TA. Salma · TA. Norhan</div>
+          </div>
+
+          <div class="footer-socials">
+            <a href="#playground" data-scroll-to="#playground">Live Studio</a>
+            <a href="/api/summary" target="_blank" rel="noopener">API JSON</a>
+            <a href="#drops" data-scroll-to="#drops">Charts</a>
+          </div>
+        </div>
+
+        <div class="marquee-band" aria-label="Technology and milestone marquee">
+          <div class="marquee-track">
+            <span>MNIST 70,000</span><span class="sep">✦</span>
+            <span>KNN 97.60% TEST</span><span class="sep">✦</span>
+            <span>K-MEANS K=8</span><span class="sep">✦</span>
+            <span>WARD LINKAGE K=15</span><span class="sep">✦</span>
+            <span>10-MODEL VOTING</span><span class="sep">✦</span>
+            <span>PCA(30) · 73.10% VAR</span><span class="sep">✦</span>
+            <span>LIQUID GLASS UI</span><span class="sep">✦</span>
+            <span>FASTAPI · SCIKIT-LEARN</span><span class="sep">✦</span>
+          </div>
+          <div class="marquee-track" aria-hidden="true">
+            <span>MNIST 70,000</span><span class="sep">✦</span>
+            <span>KNN 97.60% TEST</span><span class="sep">✦</span>
+            <span>K-MEANS K=8</span><span class="sep">✦</span>
+            <span>WARD LINKAGE K=15</span><span class="sep">✦</span>
+            <span>10-MODEL VOTING</span><span class="sep">✦</span>
+            <span>PCA(30) · 73.10% VAR</span><span class="sep">✦</span>
+            <span>LIQUID GLASS UI</span><span class="sep">✦</span>
+            <span>FASTAPI · SCIKIT-LEARN</span><span class="sep">✦</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Floating Cursor-Following Preview Card for Results Table -->
+  <div id="table-preview" class="glass-surface" aria-hidden="true">
+    <img id="table-preview-img" src="/charts/p1/tuning_knn.png" alt="Model chart preview" />
+    <div class="cap" id="table-preview-cap">KNN · PCA(50)</div>
+  </div>
+
+  <!-- Bottom macOS / iOS Liquid Glass Dock -->
+  <div class="dock-anchor">
+    <nav id="glass-dock" class="glass-dock glass-surface" aria-label="Quick dock navigation">
+      <button type="button" class="dock-item active" data-scroll-to="#hero" data-cursor="OPEN" aria-label="Hero">
+        <i data-lucide="home" style="width:20px;height:20px;"></i>
+        <span class="dock-tip">Home</span>
+      </button>
+      <button type="button" class="dock-item" data-scroll-to="#story" data-cursor="OPEN" aria-label="Gallery">
+        <i data-lucide="layers" style="width:20px;height:20px;"></i>
+        <span class="dock-tip">Gallery</span>
+      </button>
+      <button type="button" class="dock-item" data-scroll-to="#stats" data-cursor="OPEN" aria-label="Metrics">
+        <i data-lucide="bar-chart-3" style="width:20px;height:20px;"></i>
+        <span class="dock-tip">Metrics</span>
+      </button>
+      <button type="button" class="dock-item" data-scroll-to="#results" data-cursor="OPEN" aria-label="Standings">
+        <i data-lucide="trophy" style="width:20px;height:20px;"></i>
+        <span class="dock-tip">Standings</span>
+      </button>
+      <button type="button" class="dock-item" data-scroll-to="#playground" data-cursor="DRAW" aria-label="Live Canvas">
+        <i data-lucide="pen-tool" style="width:20px;height:20px;"></i>
+        <span class="dock-tip">Canvas</span>
+      </button>
+      <button type="button" class="dock-item" data-scroll-to="#graphs" data-cursor="VIEW" aria-label="All 18 Graphs">
+        <i data-lucide="images" style="width:20px;height:20px;"></i>
+        <span class="dock-tip">Graphs</span>
+      </button>
+      <span class="dock-sep" aria-hidden="true"></span>
+      <button type="button" class="dock-item" id="dock-theme-btn" data-cursor="THEME" aria-label="Switch Theme">
+        <i data-lucide="palette" style="width:20px;height:20px;"></i>
+        <span class="dock-tip">Theme</span>
+      </button>
+      <button type="button" class="dock-item" id="dock-reset-btn" data-cursor="RESET" aria-label="Reset Layout">
+        <i data-lucide="rotate-ccw" style="width:19px;height:19px;"></i>
+        <span class="dock-tip">Reset</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Full-Screen Liquid Glass Graph Lightbox -->
+  <div id="graph-lightbox" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Graph Viewer">
+    <button type="button" class="lb-nav-float prev" id="lb-prev-btn" aria-label="Previous graph" data-cursor="PREV">
+      <i data-lucide="chevron-left" style="width:22px;height:22px;"></i>
+    </button>
+    <button type="button" class="lb-nav-float next" id="lb-next-btn" aria-label="Next graph" data-cursor="NEXT">
+      <i data-lucide="chevron-right" style="width:22px;height:22px;"></i>
+    </button>
+
+    <div class="lb-panel glass-surface">
+      <div class="lb-header">
+        <div class="lb-title-wrap">
+          <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+            <span class="graph-phase-tag p1" id="lb-phase-tag">Phase 1</span>
+            <span class="micro-label" id="lb-category-tag">Dataset</span>
+            <span class="micro-label" id="lb-counter" style="color:var(--accent);">01 / 18</span>
+          </div>
+          <h3 id="lb-title">Graph Title</h3>
+        </div>
+
+        <div class="lb-actions">
+          <button type="button" class="lb-btn" id="lb-theme-toggle" title="Toggle Original / Dark chart colors">
+            <i data-lucide="sun-moon" style="width:14px;height:14px;"></i>
+            <span id="lb-theme-label">Original</span>
+          </button>
+          <button type="button" class="lb-btn icon-only" id="lb-zoom-out" title="Zoom out (-)">
+            <i data-lucide="zoom-out" style="width:15px;height:15px;"></i>
+          </button>
+          <button type="button" class="lb-btn" id="lb-zoom-reset" title="Reset zoom (100%)">
+            <span id="lb-zoom-label">100%</span>
+          </button>
+          <button type="button" class="lb-btn icon-only" id="lb-zoom-in" title="Zoom in (+)">
+            <i data-lucide="zoom-in" style="width:15px;height:15px;"></i>
+          </button>
+          <a class="lb-btn" id="lb-open-raw" href="#" target="_blank" rel="noopener" title="Open raw PNG">
+            <i data-lucide="external-link" style="width:14px;height:14px;"></i>
+            <span>Open</span>
+          </a>
+          <a class="lb-btn" id="lb-download" href="#" download title="Download PNG">
+            <i data-lucide="download" style="width:14px;height:14px;"></i>
+            <span>PNG</span>
+          </a>
+          <button type="button" class="lb-btn icon-only" id="lb-close-btn" aria-label="Close graph viewer">
+            <i data-lucide="x" style="width:16px;height:16px;"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="lb-stage" id="lb-stage">
+        <img id="lb-img" src="" alt="Full resolution graph" />
+      </div>
+
+      <div class="lb-caption-bar">
+        <p id="lb-desc">Graph explanation appears here.</p>
+        <div class="lb-takeaway" id="lb-takeaway"></div>
+      </div>
+
+      <div class="lb-footer">
+        <span id="lb-filename">chart.png</span>
+        <span>Use ← → arrows to browse · + / − to zoom · Esc to close</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Trailing Liquid Glass Cursor -->
+  <div id="glass-cursor" aria-hidden="true"></div>
+
+  <!-- CDN Libraries: Lenis, GSAP + ScrollTrigger, Lucide Icons -->
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script type="module" src="/static/app.js?v=5"></script>
+</body>
+</html>
