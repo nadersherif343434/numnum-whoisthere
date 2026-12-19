@@ -7,10 +7,10 @@
    - Dynamic Island, 4 Switchable Themes, 2×2 Overlay Menu, Ambient Vibe Synth
    ============================================================================ */
 
-import { LivingBackground } from "./living-bg.js?v=10";
-import { PhysicsEngine } from "./physics.js?v=10";
-import { ForgedScene3D } from "./scene3d.js?v=10";
-import { scrambleText, StudioAudio } from "./scramble-text.js?v=10";
+import { LivingBackground } from "./living-bg.js?v=11";
+import { PhysicsEngine } from "./physics.js?v=11";
+import { ForgedScene3D } from "./scene3d.js?v=11";
+import { scrambleText, StudioAudio } from "./scramble-text.js?v=11";
 
 const THEMES = ["lando-neon", "ios-frost", "midnight-aurora", "solar-papaya", "black-silver", "black-gold"];
 const FALLBACK_LEADERBOARD = [
@@ -102,6 +102,7 @@ function revealIglooHUD() {
     uiRevealedOnce = true;
     document.body.classList.remove("ui-intro-hidden");
     document.body.classList.add("ui-intro-ready");
+    requestAnimationFrame(() => window.ScrollTrigger?.refresh());
   }
   const hud = document.getElementById("igloo-hud");
   if (!hud) return;

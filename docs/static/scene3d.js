@@ -15,12 +15,12 @@ import {
   createShockwaveMaterial,
   createPlexusTerrainMaterial,
   createVortexRippleMaterial,
-} from "./materialization-shader.js?v=10";
+} from "./materialization-shader.js?v=11";
 import {
   MONOLITH_SPECS,
   applyScrollChoreography,
-} from "./scroll-choreography.js?v=10";
-import { StartupIntro3D } from "./startup-intro-3d.js?v=10";
+} from "./scroll-choreography.js?v=11";
+import { StartupIntro3D } from "./startup-intro-3d.js?v=11";
 
 const THREE_CDN = "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 

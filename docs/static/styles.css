@@ -3612,11 +3612,20 @@ main { z-index: 10; }
 }
 
 /* ============================================================================
-   INSTANT 3D STARTUP INTRO HANDOFF (Zero Loading Screen / v10)
-   UI starts softly hidden while the instant 3D wireframe -> shockwave plays,
-   then glides cleanly in at 2.55s–3.5s (no cut, no flash, no layout shift).
+   INSTANT 3D STARTUP INTRO HANDOFF (Zero Loading Screen / v11)
+   IMPORTANT: Never set transform or filter on `main` (even blur(0px)) because
+   that creates a containing block and breaks GSAP ScrollTrigger position:fixed
+   pinning on #story! Apply opacity only on `main`, and glide on #hero + chrome.
    ============================================================================ */
-body.ui-intro-hidden main,
+body.ui-intro-hidden main {
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.ui-intro-hidden #hero {
+  transform: translateY(18px);
+}
+
 body.ui-intro-hidden .island-anchor,
 body.ui-intro-hidden .top-brand-pill,
 body.ui-intro-hidden .top-menu-pill,
@@ -3633,7 +3642,14 @@ body.ui-intro-hidden .dock-anchor {
   transform: translateX(-50%) translateY(18px);
 }
 
-main,
+main {
+  transition: opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#hero {
+  transition: transform 0.84s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .island-anchor,
 .top-brand-pill,
 .top-menu-pill,
@@ -3645,16 +3661,25 @@ main,
     filter 0.72s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-body.ui-intro-ready main,
+body.ui-intro-ready main {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+body.ui-intro-ready #hero {
+  transform: none;
+}
+
 body.ui-intro-ready .top-brand-pill,
 body.ui-intro-ready .top-menu-pill,
 body.ui-intro-ready #widget-layer {
   opacity: 1;
-  filter: blur(0px);
+  filter: none;
 }
 
 body.ui-intro-ready .island-anchor,
 body.ui-intro-ready .dock-anchor {
   opacity: 1;
-  filter: blur(0px);
+  filter: none;
 }
