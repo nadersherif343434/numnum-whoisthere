@@ -2956,6 +2956,7 @@ section[id] {
 [data-theme="black-gold"] .algo-btn.active {
   color: #0b0903 !important;
   -webkit-text-fill-color: #0b0903 !important;
+  font-weight: 800;
 }
 
 /* ---------- 3x2 Theme Swatches Grid (6 Themes) ---------- */
@@ -3387,4 +3388,225 @@ main { z-index: 10; }
 @media (max-width: 720px) {
   .input-mode-tabs { grid-template-columns: repeat(2, 1fr); }
   .vision-top3-grid { grid-template-columns: 1fr; }
+}
+
+/* ============================================================================
+   IGLOO-STYLE 3D INTRO, CORNER HUD, LEADER-LINE TELEMETRY & VIGNETTE (v9)
+   ============================================================================ */
+
+/* Zero-cut transparent intro overlay (lets live 3D wireframe & shockwave shine through) */
+#aperture-overlay.igloo-intro {
+  background: transparent;
+  pointer-events: none;
+  transition: opacity 0.7s ease;
+}
+
+#aperture-overlay.igloo-intro.stage-1 {
+  background: radial-gradient(circle at 50% 50%, rgba(14, 16, 22, 0.35), rgba(5, 6, 8, 0.78));
+}
+
+#aperture-overlay.igloo-intro.is-exiting {
+  opacity: 0;
+  clip-path: none;
+}
+
+.micro-dot-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.45rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(8, 10, 14, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
+}
+
+.micro-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.22);
+  transition: background-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.micro-dot.lit {
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent-glow);
+  transform: scale(1.22);
+}
+
+.igloo-stage-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ink);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
+}
+
+/* Subtle cinematic studio vignette */
+.cinema-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, transparent 56%, rgba(0, 0, 0, 0.42) 100%);
+  transition: opacity 0.45s ease;
+}
+
+[data-theme="ios-frost"] .cinema-vignette {
+  opacity: 0.18;
+}
+
+/* Minimalist Igloo Corner HUD (cipher-scramble reveal) */
+#igloo-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.75s ease;
+}
+
+#igloo-hud.is-visible {
+  opacity: 1;
+}
+
+#igloo-hud.is-scrolled .hud-tl,
+#igloo-hud.is-scrolled .hud-tr,
+#igloo-hud.is-scrolled #hud-scroll-hint {
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.hud-corner {
+  position: fixed;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.hud-tl { top: 72px; left: 22px; }
+.hud-tr { top: 72px; right: 22px; text-align: right; max-width: 220px; line-height: 1.4; }
+.hud-bl { bottom: 24px; left: 22px; }
+
+.hud-sound-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.68rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: var(--glass-bg);
+  color: var(--ink);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  backdrop-filter: blur(12px);
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.hud-sound-btn:hover,
+.hud-sound-btn.is-on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* 3D Raycast Segment Leader-Line Callout */
+#seg-callout {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 260;
+  opacity: 0;
+  transform: translate(0, 0);
+  transition: opacity 0.16s ease;
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+#seg-callout.visible {
+  opacity: 1;
+}
+
+.seg-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+  flex: none;
+}
+
+.seg-line {
+  width: 34px;
+  height: 1px;
+  background: var(--accent);
+  flex: none;
+}
+
+.seg-tag {
+  padding: 0.22rem 0.54rem;
+  border-radius: 8px;
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  backdrop-filter: blur(10px);
+}
+
+/* Transition 1: Floating 3D Monolith "CLICK TO EXPLORE" Callouts (sit cleanly behind glass UI cards) */
+#monolith-callouts {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.monolith-pill {
+  position: fixed;
+  top: 0;
+  left: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  padding: 0.34rem 0.78rem;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: var(--glass-bg-strong);
+  color: var(--ink);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 0 20px var(--accent-glow);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.monolith-pill:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+@media (max-width: 900px) {
+  .hud-tl, .hud-tr { display: none; }
+  .hud-bl { bottom: 84px; left: 14px; }
+  #seg-callout, #monolith-callouts { display: none; }
 }

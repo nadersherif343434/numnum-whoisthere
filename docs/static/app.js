@@ -7,9 +7,10 @@
    - Dynamic Island, 4 Switchable Themes, 2×2 Overlay Menu, Ambient Vibe Synth
    ============================================================================ */
 
-import { LivingBackground } from "./living-bg.js?v=8";
-import { PhysicsEngine } from "./physics.js?v=8";
-import { ForgedScene3D } from "./scene3d.js?v=8";
+import { LivingBackground } from "./living-bg.js?v=9";
+import { PhysicsEngine } from "./physics.js?v=9";
+import { ForgedScene3D } from "./scene3d.js?v=9";
+import { scrambleText, StudioAudio } from "./scramble-text.js?v=9";
 
 const THEMES = ["lando-neon", "ios-frost", "midnight-aurora", "solar-papaya", "black-silver", "black-gold"];
 const FALLBACK_LEADERBOARD = [
@@ -89,7 +90,93 @@ if (window.lucide?.createIcons) {
 }
 
 const bg = new LivingBackground(document.getElementById("living-canvas"));
-const scene3d = new ForgedScene3D(document.getElementById("three-canvas"));
+const studioAudio = new StudioAudio();
+const segCallout = document.getElementById("seg-callout");
+const segCalloutTag = document.getElementById("seg-callout-tag");
+const monolithCalloutsHost = document.getElementById("monolith-callouts");
+
+let hudScrambled = false;
+function revealIglooHUD() {
+  const hud = document.getElementById("igloo-hud");
+  if (!hud) return;
+  hud.classList.add("is-visible");
+  if (!hudScrambled) {
+    hudScrambled = true;
+    scrambleText(document.getElementById("hud-tl"), "NUMNUM © 2026 · FCIT", { duration: 900, delay: 40 });
+    scrambleText(document.getElementById("hud-tr"), "DUAL-PHASE MNIST · 3D STUDIO", { duration: 1050, delay: 160 });
+    scrambleText(document.getElementById("hud-scroll-hint"), "SCROLL DOWN TO DISCOVER", { duration: 950, delay: 260 });
+  }
+}
+
+const scene3d = new ForgedScene3D(document.getElementById("three-canvas"), {
+  onStage: (stage) => {
+    const overlay = document.getElementById("aperture-overlay");
+    const statusEl = document.getElementById("preloader-status");
+    if (overlay) overlay.classList.toggle("stage-1", stage === 1);
+    if (statusEl) {
+      if (stage === 1) statusEl.textContent = "Initializing 3D World";
+      else if (stage === 2) statusEl.textContent = "Constructing Wireframe & Plexus Grid";
+      else if (stage === 3) statusEl.textContent = "Materializing Solid Geometry";
+      else statusEl.textContent = "Decoding Telemetry HUD";
+    }
+  },
+  onIntroDone: () => {
+    const overlay = document.getElementById("aperture-overlay");
+    overlay?.classList.add("is-exiting");
+    setTimeout(() => overlay?.classList.add("is-hidden"), 720);
+    revealIglooHUD();
+  },
+  onSegmentHover: (info) => {
+    if (!segCallout) return;
+    if (!info || !info.active) {
+      segCallout.classList.remove("visible");
+      return;
+    }
+    segCallout.classList.add("visible");
+    segCallout.style.transform = `translate3d(${Math.round(info.x)}px, ${Math.round(info.y - 12)}px, 0)`;
+    if (info.changed && segCalloutTag) {
+      scrambleText(segCalloutTag, info.label, { duration: 280 });
+      studioAudio.playTick(980);
+    }
+  },
+  onMonolithsUpdate: (list) => {
+    if (!monolithCalloutsHost) return;
+    if (!list.length) {
+      if (monolithCalloutsHost.childElementCount) monolithCalloutsHost.innerHTML = "";
+      return;
+    }
+    list.forEach((m) => {
+      let btn = document.getElementById(`mp-${m.id}`);
+      if (!btn) {
+        btn = document.createElement("button");
+        btn.id = `mp-${m.id}`;
+        btn.type = "button";
+        btn.className = "monolith-pill";
+        btn.textContent = `${m.label} · CLICK TO EXPLORE`;
+        btn.addEventListener("click", () => {
+          studioAudio.playTick(620);
+          const dest = document.querySelector(m.target);
+          if (dest) (lenis ? lenis.scrollTo(dest) : dest.scrollIntoView({ behavior: "smooth" }));
+        });
+        monolithCalloutsHost.appendChild(btn);
+      }
+      btn.style.display = m.visible ? "inline-flex" : "none";
+      const safeX = Math.max(130, Math.min(window.innerWidth - 150, m.x));
+      const safeY = Math.max(96, Math.min(window.innerHeight - 108, m.y + 72));
+      btn.style.left = `${safeX.toFixed(1)}px`;
+      btn.style.top = `${safeY.toFixed(1)}px`;
+    });
+  },
+});
+
+const soundBtn = document.getElementById("hud-sound-btn");
+const soundLbl = document.getElementById("hud-sound-label");
+soundBtn?.addEventListener("click", () => {
+  const on = studioAudio.toggle();
+  soundBtn.classList.toggle("is-on", on);
+  if (soundLbl) soundLbl.textContent = on ? "Sound: On" : "Sound: Off";
+});
+
 const physics = new PhysicsEngine();
 
 function applyTheme(name) {
@@ -109,20 +196,19 @@ function cycleTheme() {
 }
 applyTheme(currentTheme);
 
-/* ---------- Extended Multi-Stage Cinematic Logo Preloader (~3.0s) ---------- */
+/* ---------- Zero-Cut Igloo-Style 3D Intro Progress & Skip Controller ---------- */
 function runApertureReveal() {
   const overlay = document.getElementById("aperture-overlay");
   if (!overlay) return;
   if (calmMode) {
     overlay.classList.add("is-hidden");
+    scene3d.skipIntro();
+    revealIglooHUD();
     return;
   }
 
-  const svgWrap = document.getElementById("preloader-svg-wrap");
-  const stage = document.getElementById("preloader-stage");
+  const dots = Array.from(document.querySelectorAll("#micro-dot-bar .micro-dot"));
   const pctEl = document.getElementById("preloader-percent");
-  const fillEl = document.getElementById("preloader-bar-fill");
-  const statusEl = document.getElementById("preloader-status");
   const skipBtn = document.getElementById("preloader-skip-btn");
 
   let done = false;
@@ -131,19 +217,14 @@ function runApertureReveal() {
     if (done) return;
     done = true;
     if (rafId) cancelAnimationFrame(rafId);
+    scene3d.skipIntro();
     overlay.classList.add("is-exiting");
-    if (window.gsap) {
-      window.gsap.from(".hero-title > span", {
-        y: 28, opacity: 0, filter: "blur(6px)", stagger: 0.08, duration: 0.72, ease: "power3.out",
-      });
-    }
-    setTimeout(() => overlay.classList.add("is-hidden"), 880);
+    setTimeout(() => overlay.classList.add("is-hidden"), 720);
+    revealIglooHUD();
   };
 
   // Unobtrusive Skip button & keypress after 1.0s
-  setTimeout(() => {
-    if (!done) skipBtn?.classList.add("visible");
-  }, 1000);
+  setTimeout(() => { if (!done) skipBtn?.classList.add("visible"); }, 1000);
   skipBtn?.addEventListener("click", finish);
   const onSkipKey = (e) => {
     if (!done && (e.key === "Escape" || e.key === " " || e.key === "Enter")) {
@@ -153,33 +234,17 @@ function runApertureReveal() {
   };
   setTimeout(() => window.addEventListener("keydown", onSkipKey), 1000);
 
-  // Trigger Stage 1 SVG stroke-draw & blur-to-sharp
-  requestAnimationFrame(() => {
-    svgWrap?.classList.add("is-sharp", "is-drawn");
-  });
-
-  const duration = 2900;
+  const duration = 4350;
   const start = performance.now();
   const step = (now) => {
     if (done) return;
     const t = Math.min(1, (now - start) / duration);
-    // Smooth eased progress curve
-    const eased = 1 - Math.pow(1 - t, 2.2);
-    const pct = Math.min(100, Math.round(eased * 100));
+    const pct = Math.min(100, Math.round(t * 100));
     if (pctEl) pctEl.textContent = `${String(pct).padStart(2, "0")}%`;
-    if (fillEl) fillEl.style.transform = `scaleX(${eased.toFixed(4)})`;
-
-    if (t >= 0.45 && !svgWrap?.classList.contains("is-sheen")) {
-      svgWrap?.classList.add("is-sheen");
-      stage?.classList.add("is-locking");
-      if (statusEl) statusEl.textContent = "Aligning 3D Shaders & ML Pipelines";
-    }
-    if (t >= 0.85 && statusEl) {
-      statusEl.textContent = "Ready — Opening Liquid Glass Studio";
-    }
-
+    const litCount = Math.round(t * dots.length);
+    dots.forEach((d, idx) => d.classList.toggle("lit", idx < litCount));
     if (t < 1) rafId = requestAnimationFrame(step);
-    else setTimeout(finish, 180);
+    else finish();
   };
   rafId = requestAnimationFrame(step);
 }
@@ -349,6 +414,8 @@ function initSectionObserver() {
       const id = `#${entry.target.id}`;
       dockItems.forEach((btn) => btn.classList.toggle("active", btn.dataset.scrollTo === id));
       if (widgetLayer) widgetLayer.classList.toggle("is-scrolled", entry.target.id !== "hero");
+      const hudEl = document.getElementById("igloo-hud");
+      if (hudEl) hudEl.classList.toggle("is-scrolled", entry.target.id !== "hero");
     }
   }, { threshold: 0.3 });
   sections.forEach((s) => io.observe(s));

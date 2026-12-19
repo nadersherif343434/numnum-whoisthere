@@ -115,7 +115,15 @@ def main() -> None:
     index_html = rewrite_paths((STATIC_SRC / "index.html").read_text(encoding="utf-8"))
     (DOCS_DIR / "index.html").write_text(index_html, encoding="utf-8")
 
-    for name in ("styles.css", "living-bg.js", "physics.js", "scene3d.js"):
+    for name in (
+        "styles.css",
+        "living-bg.js",
+        "physics.js",
+        "scene3d.js",
+        "materialization-shader.js",
+        "scramble-text.js",
+        "scroll-choreography.js",
+    ):
         txt = rewrite_paths((STATIC_SRC / name).read_text(encoding="utf-8"))
         (DOCS_DIR / "static" / name).write_text(txt, encoding="utf-8")
 
