@@ -7,10 +7,10 @@
    - Dynamic Island, 4 Switchable Themes, 2×2 Overlay Menu, Ambient Vibe Synth
    ============================================================================ */
 
-import { LivingBackground } from "./living-bg.js?v=11";
-import { PhysicsEngine } from "./physics.js?v=11";
-import { ForgedScene3D } from "./scene3d.js?v=11";
-import { scrambleText, StudioAudio } from "./scramble-text.js?v=11";
+import { LivingBackground } from "./living-bg.js?v=12";
+import { PhysicsEngine } from "./physics.js?v=12";
+import { ForgedScene3D } from "./scene3d.js?v=12";
+import { scrambleText, StudioAudio } from "./scramble-text.js?v=12";
 
 const THEMES = ["lando-neon", "ios-frost", "midnight-aurora", "solar-papaya", "black-silver", "black-gold"];
 const FALLBACK_LEADERBOARD = [
@@ -985,6 +985,7 @@ function renderPrediction(data) {
   sumCard?.classList.add("is-updated");
 
   document.getElementById("pred-badge").textContent = String(clf.prediction);
+  scene3d.highlightDigit(clf.prediction);
   document.getElementById("pred-model-label").textContent = `Phase 1 · ${clf.model_name} Best Classifier`;
   document.getElementById("pred-conf-label").textContent = `${(clf.confidence * 100).toFixed(1)}% conf`;
 

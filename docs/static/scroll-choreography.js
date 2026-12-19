@@ -56,12 +56,11 @@ export function applyScrollChoreography({
     terrainMat.uniforms.uOpacity.value = Math.max(0, 1.0 - smoothstep(0.20, 0.38, scroll));
   }
 
-  // Hero modular centerpiece gently drifts back & tilts away as camera ascends
+  // Keep 3D digits 0–9 constellation gently alive as a background layer throughout scroll
   if (heroGroup) {
-    const heroFade = 1.0 - smoothstep(0.18, 0.38, scroll);
-    heroGroup.visible = heroFade > 0.02;
-    heroGroup.position.y = 0.25 + Math.sin(time * 0.75) * 0.1 - t1 * 2.2;
-    heroGroup.scale.setScalar(0.95 - t1 * 0.25);
+    heroGroup.visible = true;
+    heroGroup.position.y = 0.1 + Math.sin(time * 0.55) * 0.12 - t1 * 0.6;
+    heroGroup.scale.setScalar(1.0 - t1 * 0.18);
   }
 
   // Transition 1: Floating Glass Monoliths

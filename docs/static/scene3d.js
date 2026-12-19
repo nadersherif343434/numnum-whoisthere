@@ -15,12 +15,13 @@ import {
   createShockwaveMaterial,
   createPlexusTerrainMaterial,
   createVortexRippleMaterial,
-} from "./materialization-shader.js?v=11";
+} from "./materialization-shader.js?v=12";
 import {
   MONOLITH_SPECS,
   applyScrollChoreography,
-} from "./scroll-choreography.js?v=11";
-import { StartupIntro3D } from "./startup-intro-3d.js?v=11";
+} from "./scroll-choreography.js?v=12";
+import { StartupIntro3D } from "./startup-intro-3d.js?v=12";
+import { createDigitGeometry } from "./digits3d.js?v=12";
 
 const THREE_CDN = "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
@@ -127,53 +128,58 @@ export class ForgedScene3D {
       scene.add(coreLight);
       this.coreLight = coreLight;
 
-      // ---- HERO: Modular Segmented Centerpiece (8 floating blocks + glowing core) ----
+      // ---- BACKGROUND: Sculpted Beveled 3D Digits 0–9 Floating Constellation ----
       const heroGroup = new THREE.Group();
-      heroGroup.position.set(window.innerWidth < 900 ? 0 : 1.15, 0.25, 0);
+      heroGroup.position.set(0, 0.1, 0);
       scene.add(heroGroup);
       this.heroGroup = heroGroup;
+      this.activeDigitBoost = 7;
 
-      // Inner luminous core revealed as segments subtly breathe apart
-      const coreGeo = new THREE.IcosahedronGeometry(0.62, 1);
-      const coreMat = new THREE.MeshBasicMaterial({
-        color: css.accent,
-        wireframe: false,
-        transparent: true,
-        opacity: 0.72,
-      });
-      const coreMesh = new THREE.Mesh(coreGeo, coreMat);
-      heroGroup.add(coreMesh);
-      this.coreMesh = coreMesh;
-      this.coreMat = coreMat;
-
-      // 8 sculpted modular obsidian/metallic octant blocks around core
-      const segGeo = new THREE.OctahedronGeometry(0.56, 1);
-      const offsets = [
-        [ 1,  1,  1], [-1,  1,  1], [ 1, -1,  1], [-1, -1,  1],
-        [ 1,  1, -1], [-1,  1, -1], [ 1, -1, -1], [-1, -1, -1],
+      // Wide, balanced 3D field of all 10 digits (0–9) with gentle depth layering
+      const digitPlacements = [
+        { d: 0, pos: [-4.6,  1.9, -2.6], rot: [ 0.12,  0.42, -0.08], scale: 0.92 },
+        { d: 1, pos: [ 4.5,  2.1, -3.2], rot: [-0.08, -0.35,  0.06], scale: 0.88 },
+        { d: 2, pos: [-2.8, -1.3, -2.0], rot: [ 0.16,  0.28,  0.10], scale: 0.82 },
+        { d: 3, pos: [ 1.6,  2.2, -2.8], rot: [ 0.06, -0.22, -0.05], scale: 0.95 },
+        { d: 4, pos: [-5.1, -0.3, -3.9], rot: [-0.10,  0.50,  0.04], scale: 0.86 },
+        { d: 5, pos: [ 5.1, -0.6, -2.9], rot: [ 0.14, -0.44, -0.07], scale: 0.84 },
+        { d: 6, pos: [-1.1,  2.5, -4.4], rot: [-0.06,  0.18,  0.08], scale: 0.80 },
+        { d: 7, pos: [ 1.8, -0.1, -0.4], rot: [ 0.04, -0.28,  0.04], scale: 1.42 }, // signature featured 7
+        { d: 8, pos: [ 3.6, -1.8, -3.8], rot: [-0.14, -0.32,  0.09], scale: 0.88 },
+        { d: 9, pos: [-3.4,  0.8, -4.8], rot: [ 0.10,  0.34, -0.06], scale: 0.78 },
       ];
-      offsets.forEach((o, idx) => {
+
+      digitPlacements.forEach((cfg, idx) => {
+        const dGeo = createDigitGeometry(THREE, cfg.d);
         const solidMat = new THREE.MeshPhysicalMaterial({
-          color: css.isLight ? 0xeef3fb : 0x15181e,
+          color: css.isLight ? 0xeef3fb : 0x161920,
           emissive: new THREE.Color(css.accent),
-          emissiveIntensity: 0.08,
+          emissiveIntensity: cfg.d === 7 ? 0.22 : 0.08,
           metalness: css.isLight ? 0.55 : 0.92,
           roughness: 0.16,
           clearcoat: 1.0,
           clearcoatRoughness: 0.08,
-          iridescence: 0.75,
+          iridescence: 0.78,
           transparent: true,
-          opacity: 0.0, // materializes during Stage 3 shockwave
+          opacity: 0.0, // materializes cleanly during Stage 2 shockwave
         });
-        const mesh = new THREE.Mesh(segGeo, solidMat);
-        const dir = new THREE.Vector3(o[0], o[1], o[2]).normalize();
-        const basePos = dir.clone().multiplyScalar(0.82);
+        const mesh = new THREE.Mesh(dGeo, solidMat);
+        const basePos = new THREE.Vector3(cfg.pos[0], cfg.pos[1], cfg.pos[2]);
         mesh.position.copy(basePos);
-        mesh.scale.setScalar(0.92);
-        mesh.userData = { idx, label: SEGMENT_IDS[idx], basePos, dir, hoverBoost: 0 };
+        mesh.rotation.set(cfg.rot[0], cfg.rot[1], cfg.rot[2]);
+        mesh.scale.setScalar(cfg.scale);
+        mesh.userData = {
+          idx,
+          digit: cfg.d,
+          label: `#0${cfg.d} · DIGIT.${cfg.d}`,
+          basePos,
+          baseRot: cfg.rot,
+          baseScale: cfg.scale,
+          hoverBoost: 0,
+        };
 
-        // Luminous wireframe edges overlay (draws in Stage 2, dissolves softly in Stage 3)
-        const edgeGeo = new THREE.EdgesGeometry(segGeo, 14);
+        // Glowing crisp geometric edges overlay
+        const edgeGeo = new THREE.EdgesGeometry(dGeo, 20);
         const edgeMat = new THREE.LineBasicMaterial({
           color: css.accent,
           transparent: true,
@@ -187,6 +193,19 @@ export class ForgedScene3D {
         heroGroup.add(mesh);
         this.segments.push(mesh);
       });
+
+      // Subtle glowing ambient halo behind the floating 3D numerals (replaces old white core block)
+      const haloGeo = new THREE.TorusGeometry(2.6, 0.012, 10, 120);
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: css.accent,
+        transparent: true,
+        opacity: 0.24,
+      });
+      const haloMesh = new THREE.Mesh(haloGeo, haloMat);
+      haloMesh.position.set(1.6, 0.0, -2.5);
+      heroGroup.add(haloMesh);
+      this.coreMesh = haloMesh;
+      this.coreMat = haloMat;
 
       // ---- STAGE 2 & 3: Plexus Constellation Terrain & Radial Shockwave ----
       const terrainGeo = new THREE.PlaneGeometry(34, 34, isMobile ? 42 : 68, isMobile ? 42 : 68);
@@ -386,6 +405,17 @@ export class ForgedScene3D {
     this.intro?.forceComplete();
   }
 
+  highlightDigit(digit) {
+    const d = Number(digit);
+    if (Number.isNaN(d) || d < 0 || d > 9) return;
+    this.activeDigitBoost = d;
+    for (const seg of this.segments) {
+      if (seg.userData.digit === d) {
+        seg.userData.hoverBoost = 1.0;
+      }
+    }
+  }
+
   setTheme(_name) {
     if (!this.ready || !this.THREE) return;
     // Slight defer so CSS variables on <html> reflect new data-theme immediately
@@ -464,32 +494,42 @@ export class ForgedScene3D {
     this.shockMat.uniforms.uProgress.value = shockP;
     this.shockMesh.visible = shockP > 0.005 && shockP < 0.99;
 
-    // Segmented centerpiece breathing / fracture + wireframe-to-solid transition
-    const breath = 1.0 + Math.sin(this.time * 1.35) * 0.09;
-    this.coreMesh.rotation.y = -this.time * 0.55;
-    this.coreMesh.rotation.x = this.time * 0.3;
-    this.coreMat.opacity = 0.25 + solidAmt * 0.55;
+    // Sculpted 3D Digits 0–9 continuous ambient background animation + materialization
+    this.coreMesh.rotation.z = this.time * 0.16;
+    this.coreMesh.rotation.x = Math.sin(this.time * 0.25) * 0.28;
+    this.coreMat.opacity = 0.08 + solidAmt * 0.22;
 
-    this.heroGroup.rotation.y = this.time * 0.22 + this.pointer.x * 0.42;
-    this.heroGroup.rotation.x = Math.sin(this.time * 0.35) * 0.10 + this.pointer.y * 0.24;
+    this.heroGroup.rotation.y = this.pointer.x * 0.16 + Math.sin(this.time * 0.14) * 0.08;
+    this.heroGroup.rotation.x = this.pointer.y * 0.10;
 
-    const segTargetSolidColor = this._targets.isLight ? 0xeef3fb : 0x15181e;
+    const segTargetSolidColor = this._targets.isLight ? 0xeef3fb : 0x161920;
     for (const seg of this.segments) {
-      const { dir, basePos, edgeMat, solidMat, idx } = seg.userData;
-      const drift = (0.06 + 0.08 * Math.sin(this.time * 1.6 + idx * 0.9)) * solidAmt;
+      const { basePos, baseRot, baseScale, edgeMat, solidMat, idx, digit } = seg.userData;
+      const floatY = Math.sin(this.time * (0.72 + (idx % 3) * 0.16) + idx * 0.9) * 0.28;
+      const floatX = Math.cos(this.time * 0.42 + idx * 1.3) * 0.14;
+      const isActive = digit === this.activeDigitBoost;
       const hb = seg.userData.hoverBoost;
-      seg.position.copy(basePos).multiplyScalar(breath).addScaledVector(dir, drift + hb * 0.28);
-      seg.rotation.y = this.time * 0.25 + idx * 0.35;
+
+      seg.position.set(basePos.x + floatX, basePos.y + floatY, basePos.z);
+      seg.rotation.set(
+        baseRot[0] + Math.sin(this.time * 0.45 + idx) * 0.22,
+        baseRot[1] + Math.sin(this.time * 0.34 + idx * 0.7) * 0.48 + (isActive ? Math.sin(this.time * 0.9) * 0.18 : 0),
+        baseRot[2] + Math.cos(this.time * 0.38 + idx) * 0.10
+      );
+      const pulseScale = isActive ? 1.06 + Math.sin(this.time * 2.2) * 0.04 : 1.0;
+      seg.scale.setScalar(baseScale * pulseScale * (1 + hb * 0.12));
 
       solidMat.color.lerp(new this.THREE.Color(segTargetSolidColor), lf);
       solidMat.emissive.lerp(this._targets.accent, lf);
-      solidMat.opacity = solidAmt * 0.92;
-      solidMat.emissiveIntensity = 0.08 + hb * 0.55;
+      solidMat.opacity = solidAmt * (isActive ? 0.94 : 0.72);
+      solidMat.emissiveIntensity = (isActive ? 0.26 : 0.07) + hb * 0.55;
 
       edgeMat.color.lerp(this._targets.accent, lf);
-      // Bright wireframe during Stage 2, subtle glowing seams after materialization, bright on hover
-      edgeMat.opacity = Math.max(0.18 + hb * 0.82, wireP * (1.0 - solidAmt * 0.78));
-      seg.userData.hoverBoost *= 0.88;
+      edgeMat.opacity = Math.max(
+        (isActive ? 0.62 : 0.28) + hb * 0.65,
+        wireP * (1.0 - solidAmt * 0.52)
+      );
+      seg.userData.hoverBoost *= 0.93;
     }
 
     // Monoliths theme sync

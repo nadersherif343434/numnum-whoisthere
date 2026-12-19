@@ -120,6 +120,7 @@ def main() -> None:
         "living-bg.js",
         "physics.js",
         "scene3d.js",
+        "digits3d.js",
         "startup-intro-3d.js",
         "materialization-shader.js",
         "scramble-text.js",
