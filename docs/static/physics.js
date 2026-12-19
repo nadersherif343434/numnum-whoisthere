@@ -9,12 +9,11 @@
 
 const DEFAULT_WIDGET_LAYOUT = [
   { id: "w-home",    rx: 0.012, ry: 0.13, amp: 4, speed: 1.05, phase: 0.0 },
-  { id: "w-clock",   rx: 0.892, ry: 0.11, amp: 3, speed: 0.92, phase: 1.3 },
   { id: "w-cluster", rx: 0.010, ry: 0.45, amp: 3, speed: 0.98, phase: 1.9 },
   { id: "w-theme",   rx: 0.942, ry: 0.45, amp: 4, speed: 1.25, phase: 3.1 },
   { id: "w-vibe",    rx: 0.012, ry: 0.78, amp: 4, speed: 0.85, phase: 2.4 },
   { id: "w-badge",   rx: 0.896, ry: 0.76, amp: 4, speed: 1.12, phase: 0.8 },
-  { id: "w-draw",    rx: 0.938, ry: 0.28, amp: 4, speed: 1.18, phase: 4.2 },
+  { id: "w-draw",    rx: 0.938, ry: 0.24, amp: 4, speed: 1.18, phase: 4.2 },
 ];
 
 export class PhysicsEngine {

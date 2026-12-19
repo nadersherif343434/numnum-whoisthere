@@ -7,7 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./static/styles.css?v=12" />
+  <link rel="stylesheet" href="./static/styles.css?v=13" />
+  <script>if('scrollRestoration' in history){history.scrollRestoration='manual';}window.scrollTo(0,0);</script>
 </head>
 <body class="ui-intro-hidden">
   <div id="scroll-progress" aria-hidden="true"></div>
@@ -65,7 +66,6 @@
           <span class="pulse-dot"></span>
           <span class="island-section-label" id="island-section">Hero · Live</span>
         </div>
-        <span class="island-time" id="island-clock">--:--</span>
         <button class="island-toggle-btn" id="island-expand-btn" type="button" aria-label="Toggle controls">
           <i data-lucide="chevron-down" style="width:15px;height:15px;"></i>
         </button>
@@ -133,16 +133,7 @@
       <span>Home</span>
     </div>
 
-    <!-- 2. Live Clock / Location Widget -->
-    <div id="w-clock" class="drag-widget widget-clock glass-surface" data-cursor="DRAG" title="Drag anywhere · Double-click to reset">
-      <i data-lucide="map-pin" style="width:16px;height:16px;color:var(--accent);flex:none;"></i>
-      <div>
-        <div class="widget-clock-val" id="widget-clock-val">--:--:--</div>
-        <div class="micro-label" style="font-size:0.58rem;">Cairo · FCIT</div>
-      </div>
-    </div>
-
-    <!-- 3. Ambient Audio / Vibe Pill -->
+    <!-- 2. Ambient Audio / Vibe Pill -->
     <div id="w-vibe" class="drag-widget widget-vibe glass-surface" data-cursor="DRAG" title="Click to toggle ambient sound · Drag anywhere">
       <span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
       <span id="vibe-label">Vibe Off</span>
@@ -931,6 +922,6 @@
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script type="module" src="./static/app.js?v=12"></script>
+  <script type="module" src="./static/app.js?v=13"></script>
 </body>
 </html>

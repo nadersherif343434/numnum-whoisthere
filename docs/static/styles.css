@@ -3683,3 +3683,109 @@ body.ui-intro-ready .dock-anchor {
   opacity: 1;
   filter: none;
 }
+
+/* ============================================================================
+   FINAL MAGIC PASS (v13):
+   - Liquid metallic shimmer sweep on accent display headlines
+   - Ultra-crisp contrast on active sample chips across all 6 themes
+   - Softer non-obstructing glass cursor ring over small controls
+   - Elevated ambient hover glow on Dynamic Island & Glass Dock
+   ============================================================================ */
+.hero-title .accent-text,
+.section-title .accent-text,
+.stats-title .accent-text {
+  background: linear-gradient(
+    110deg,
+    var(--accent) 0%,
+    var(--accent) 36%,
+    var(--accent-2) 48%,
+    #ffffff 52%,
+    var(--accent) 66%,
+    var(--accent) 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: liquidTextShimmer 6.5s ease-in-out infinite;
+}
+
+[data-theme="ios-frost"] .hero-title .accent-text,
+[data-theme="ios-frost"] .section-title .accent-text,
+[data-theme="ios-frost"] .stats-title .accent-text {
+  background: linear-gradient(
+    110deg,
+    var(--accent) 0%,
+    var(--accent) 38%,
+    var(--accent-2) 52%,
+    var(--accent) 68%,
+    var(--accent) 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+@keyframes liquidTextShimmer {
+  0%, 58% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+[data-calm="true"] .hero-title .accent-text,
+[data-calm="true"] .section-title .accent-text,
+[data-calm="true"] .stats-title .accent-text {
+  animation: none !important;
+  -webkit-text-fill-color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-title .accent-text,
+  .section-title .accent-text,
+  .stats-title .accent-text {
+    animation: none !important;
+    -webkit-text-fill-color: var(--accent);
+  }
+}
+
+/* Razor-sharp contrast on active sample chips across every theme */
+.sample-chip.active {
+  font-weight: 800 !important;
+  text-shadow: none !important;
+}
+
+[data-theme="lando-neon"] .sample-chip.active,
+[data-theme="midnight-aurora"] .sample-chip.active,
+[data-theme="solar-papaya"] .sample-chip.active,
+[data-theme="black-silver"] .sample-chip.active,
+[data-theme="black-gold"] .sample-chip.active {
+  color: #090a0d !important;
+  -webkit-text-fill-color: #090a0d !important;
+}
+
+[data-theme="ios-frost"] .sample-chip.active {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+/* Softer transparent glass cursor ring so button labels remain legible */
+#glass-cursor.expanded {
+  width: 52px;
+  height: 52px;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1.5px solid var(--accent);
+  font-size: 0.5rem;
+  box-shadow: 0 0 16px var(--accent-glow);
+}
+
+/* Crisp subtle hover halo on Dynamic Island & Glass Dock */
+.dynamic-island:hover,
+.glass-dock:hover {
+  border-color: rgba(255, 255, 255, 0.34);
+  box-shadow:
+    inset 0 1px 1.6px var(--glass-inner),
+    0 20px 54px rgba(0, 0, 0, 0.45),
+    0 0 24px var(--accent-glow);
+}

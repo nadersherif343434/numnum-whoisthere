@@ -7,10 +7,10 @@
    - Dynamic Island, 4 Switchable Themes, 2×2 Overlay Menu, Ambient Vibe Synth
    ============================================================================ */
 
-import { LivingBackground } from "./living-bg.js?v=12";
-import { PhysicsEngine } from "./physics.js?v=12";
-import { ForgedScene3D } from "./scene3d.js?v=12";
-import { scrambleText, StudioAudio } from "./scramble-text.js?v=12";
+import { LivingBackground } from "./living-bg.js?v=13";
+import { PhysicsEngine } from "./physics.js?v=13";
+import { ForgedScene3D } from "./scene3d.js?v=13";
+import { scrambleText, StudioAudio } from "./scramble-text.js?v=13";
 
 const THEMES = ["lando-neon", "ios-frost", "midnight-aurora", "solar-papaya", "black-silver", "black-gold"];
 const FALLBACK_LEADERBOARD = [
@@ -208,12 +208,21 @@ function runApertureReveal() {
   window.addEventListener("touchstart", accel, { once: true, passive: true });
 }
 
+/* ---------- Always Start At Top on Load & Refresh ---------- */
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+window.scrollTo(0, 0);
+window.addEventListener("pageshow", () => {
+  window.scrollTo(0, 0);
+  if (lenis) lenis.scrollTo(0, { immediate: true });
+});
+
 /* ---------- Lenis + GSAP ScrollTrigger ---------- */
 let lenis = null;
 function initScrollEngine() {
   if (window.gsap && window.ScrollTrigger) window.gsap.registerPlugin(window.ScrollTrigger);
   if (window.Lenis && !calmMode) {
     lenis = new window.Lenis({ duration: 1.15, smoothWheel: true, touchMultiplier: 1.4 });
+    lenis.scrollTo(0, { immediate: true });
     if (window.ScrollTrigger) {
       lenis.on("scroll", window.ScrollTrigger.update);
       window.gsap.ticker.add((t) => lenis.raf(t * 1000));
@@ -309,6 +318,18 @@ function initScrollEngine() {
           scrollTrigger: { trigger: "#drops", start: "top 88%", once: true },
         }
       );
+
+      // Silky scroll-fade transitions across section headers, playground panels & footer
+      document.querySelectorAll(".section-head, .stats-header, .draw-panel, .output-panel, .footer-panel").forEach((el) => {
+        window.gsap.fromTo(
+          el,
+          { y: 26, opacity: 0.18 },
+          {
+            y: 0, opacity: 1, duration: 0.72, ease: "power3.out",
+            scrollTrigger: { trigger: el, start: "top 92%", once: true },
+          }
+        );
+      });
     }
   } else {
     animateOdometers();
@@ -379,17 +400,6 @@ function initSectionObserver() {
   }, { threshold: 0.3 });
   sections.forEach((s) => io.observe(s));
 }
-
-/* ---------- Live Clocks ---------- */
-function updateClocks() {
-  const now = new Date();
-  const ic = document.getElementById("island-clock");
-  const wc = document.getElementById("widget-clock-val");
-  if (ic) ic.textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  if (wc) wc.textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-}
-updateClocks();
-setInterval(updateClocks, 1000);
 
 /* ---------- Dynamic Island & Global Controls ---------- */
 const island = document.getElementById("dynamic-island");
@@ -1076,6 +1086,15 @@ function renderPrediction(data) {
         </div>
       `).join("");
     }
+  }
+
+  // Subtle staggered micro-pop on updated voting cards & nearest neighbor tiles
+  if (window.gsap && !calmMode) {
+    window.gsap.fromTo(
+      ".voter-chip, .neighbor-tile",
+      { y: 8, opacity: 0.4, scale: 0.96 },
+      { y: 0, opacity: 1, scale: 1, duration: 0.34, stagger: 0.025, ease: "power2.out", clearProps: "transform" }
+    );
   }
 }
 
