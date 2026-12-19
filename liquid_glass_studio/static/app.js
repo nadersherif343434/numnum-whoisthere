@@ -7,8 +7,8 @@
    - Dynamic Island, 4 Switchable Themes, 2×2 Overlay Menu, Ambient Vibe Synth
    ============================================================================ */
 
-import { LivingBackground } from "/static/living-bg.js?v=5";
-import { PhysicsEngine } from "/static/physics.js?v=5";
+import { LivingBackground } from "./living-bg.js?v=6";
+import { PhysicsEngine } from "./physics.js?v=6";
 
 const THEMES = ["lando-neon", "ios-frost", "midnight-aurora", "solar-papaya"];
 const FALLBACK_LEADERBOARD = [
