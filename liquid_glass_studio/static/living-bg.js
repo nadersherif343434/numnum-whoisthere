@@ -61,6 +61,34 @@ const THEME_PALETTES = {
     particleColor: [255, 176, 32],
     spotAlpha: 0.18,
   },
+  "black-silver": {
+    base: [5, 5, 7],
+    orbs: [
+      [226, 232, 240], // brushed silver
+      [148, 163, 184], // cool platinum
+      [71, 85, 105],   // liquid slate
+      [192, 198, 208], // chrome sheen
+      [30, 34, 42],    // deep obsidian
+    ],
+    alpha: 0.18,
+    ribbonAlpha: 0.11,
+    particleColor: [226, 232, 240],
+    spotAlpha: 0.14,
+  },
+  "black-gold": {
+    base: [6, 6, 5],
+    orbs: [
+      [212, 175, 55],  // forged gold
+      [245, 208, 97],  // champagne shimmer
+      [120, 88, 22],   // smoked bronze
+      [184, 134, 11],  // dark amber gold
+      [42, 32, 14],    // forged obsidian
+    ],
+    alpha: 0.20,
+    ribbonAlpha: 0.11,
+    particleColor: [245, 208, 97],
+    spotAlpha: 0.16,
+  },
 };
 
 function lerp(a, b, t) {

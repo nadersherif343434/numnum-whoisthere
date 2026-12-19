@@ -2878,3 +2878,513 @@ section[id] {
     font-size: clamp(1.5rem, 6vw, 2.2rem);
   }
 }
+
+/* ============================================================================
+   PHASE 1 OVERHAUL:
+   - Obsidian & Silver (black-silver) + Obsidian & Gold (black-gold) themes
+   - Real-time Three.js WebGL layer (#three-canvas)
+   - Extended Multi-Stage Cinematic SVG Preloader
+   - 3x2 Theme Swatch Grid + Smooth Focus/Blur Fades
+   ============================================================================ */
+
+/* ---------- 2 New Luxury Metallic Dark Themes (Additive) ---------- */
+[data-theme="black-silver"] {
+  --bg: #050507;
+  --bg-deep: #020203;
+  --ink: #f1f5f9;
+  --muted: rgba(226, 232, 240, 0.66);
+  --accent: #e2e8f0;
+  --accent-2: #94a3b8;
+  --accent-ink: #07080a;
+  --accent-glow: rgba(226, 232, 240, 0.30);
+
+  --glass-bg: rgba(18, 20, 24, 0.62);
+  --glass-bg-strong: rgba(12, 14, 18, 0.80);
+  --glass-bg-soft: rgba(255, 255, 255, 0.055);
+  --glass-border-hi: rgba(255, 255, 255, 0.36);
+  --glass-border-lo: rgba(192, 198, 208, 0.08);
+  --glass-inner: rgba(255, 255, 255, 0.42);
+  --glass-shadow: 0 26px 70px rgba(0, 0, 0, 0.72), 0 0 26px rgba(226, 232, 240, 0.08);
+  --sheen-color: rgba(226, 232, 240, 0.16);
+  --orb-rim: rgba(241, 245, 249, 0.85);
+  --orb-tint: rgba(192, 198, 208, 0.10);
+  --digit-filter: drop-shadow(0 0 9px rgba(226, 232, 240, 0.42));
+  --chart-filter: grayscale(0.65) invert(0.92) contrast(1.06);
+  --table-row-hover-bg: rgba(226, 232, 240, 0.12);
+  --noise-opacity: 0.04;
+  color-scheme: dark;
+}
+
+[data-theme="black-gold"] {
+  --bg: #060605;
+  --bg-deep: #020201;
+  --ink: #faf5e8;
+  --muted: rgba(245, 232, 198, 0.66);
+  --accent: #d4af37;
+  --accent-2: #f5d061;
+  --accent-ink: #0b0903;
+  --accent-glow: rgba(212, 175, 55, 0.36);
+
+  --glass-bg: rgba(20, 17, 12, 0.65);
+  --glass-bg-strong: rgba(14, 11, 7, 0.82);
+  --glass-bg-soft: rgba(212, 175, 55, 0.06);
+  --glass-border-hi: rgba(245, 208, 97, 0.42);
+  --glass-border-lo: rgba(212, 175, 55, 0.09);
+  --glass-inner: rgba(245, 208, 97, 0.32);
+  --glass-shadow: 0 26px 72px rgba(0, 0, 0, 0.74), 0 0 30px rgba(212, 175, 55, 0.10);
+  --sheen-color: rgba(245, 208, 97, 0.18);
+  --orb-rim: rgba(245, 208, 97, 0.82);
+  --orb-tint: rgba(212, 175, 55, 0.13);
+  --digit-filter: drop-shadow(0 0 10px rgba(245, 208, 97, 0.44));
+  --chart-filter: invert(0.92) sepia(0.35) hue-rotate(8deg) saturate(1.15);
+  --table-row-hover-bg: rgba(212, 175, 55, 0.15);
+  --noise-opacity: 0.04;
+  color-scheme: dark;
+}
+
+[data-theme="black-silver"] .sample-chip.active,
+[data-theme="black-silver"] .filter-pill.active,
+[data-theme="black-silver"] .mode-tab.active,
+[data-theme="black-silver"] .algo-btn.active {
+  color: #07080a !important;
+  -webkit-text-fill-color: #07080a !important;
+}
+
+[data-theme="black-gold"] .sample-chip.active,
+[data-theme="black-gold"] .filter-pill.active,
+[data-theme="black-gold"] .mode-tab.active,
+[data-theme="black-gold"] .algo-btn.active {
+  color: #0b0903 !important;
+  -webkit-text-fill-color: #0b0903 !important;
+}
+
+/* ---------- 3x2 Theme Swatches Grid (6 Themes) ---------- */
+.theme-swatches {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/* ---------- Real-Time WebGL 3D Canvas Layer ---------- */
+#three-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.92;
+  transition: opacity 0.6s ease;
+}
+
+/* Ensure main content & floating layers sit cleanly above WebGL 3D layer */
+.noise-overlay { z-index: 3; }
+main { z-index: 10; }
+
+/* ---------- Extended Multi-Stage Cinematic Preloader ---------- */
+#aperture-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.15rem;
+  background: radial-gradient(circle at 50% 48%, rgba(28, 32, 38, 0.96) 0%, #050507 62%, #020203 100%);
+  clip-path: circle(150% at 50% 50%);
+  pointer-events: auto;
+  transition: clip-path 0.85s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.65s ease;
+}
+
+#aperture-overlay.is-exiting {
+  clip-path: circle(0% at 50% 50%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+#aperture-overlay.is-hidden {
+  display: none !important;
+}
+
+.preloader-stage {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  display: grid;
+  place-items: center;
+}
+
+.preloader-ring-outer,
+.preloader-ring-inner {
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.preloader-ring-outer {
+  inset: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-top-color: var(--accent);
+  border-right-color: var(--accent-2);
+  animation: preloaderSpin 3.4s linear infinite;
+}
+
+.preloader-ring-inner {
+  inset: 22px;
+  border: 1px dashed rgba(255, 255, 255, 0.22);
+  border-bottom-color: var(--accent);
+  animation: preloaderSpinRev 2.6s linear infinite;
+}
+
+.preloader-stage.is-locking .preloader-ring-outer,
+.preloader-stage.is-locking .preloader-ring-inner {
+  animation-duration: 0.9s;
+  border-color: var(--accent);
+  box-shadow: 0 0 38px var(--accent-glow), inset 0 0 24px var(--accent-glow);
+}
+
+@keyframes preloaderSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes preloaderSpinRev {
+  to { transform: rotate(-360deg); }
+}
+
+.preloader-svg-wrap {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  filter: blur(6px);
+  transform: scale(0.86);
+  opacity: 0.25;
+  transition: filter 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.55s ease;
+}
+
+.preloader-svg-wrap.is-sharp {
+  filter: blur(0px);
+  transform: scale(1);
+  opacity: 1;
+}
+
+.preloader-svg-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, 0.62) 48%, transparent 72%);
+  transform: translateX(-140%);
+  pointer-events: none;
+}
+
+.preloader-svg-wrap.is-sheen::after {
+  transform: translateX(140%);
+  transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.preloader-logo-svg {
+  width: 96px;
+  height: 54px;
+}
+
+.preloader-stroke {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 220;
+  stroke-dashoffset: 220;
+  transition: stroke-dashoffset 1.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.preloader-svg-wrap.is-drawn .preloader-stroke {
+  stroke-dashoffset: 0;
+}
+
+.preloader-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: 220px;
+}
+
+.preloader-percent {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: var(--accent);
+}
+
+.preloader-bar {
+  width: 100%;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.preloader-bar-fill {
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+
+.preloader-skip-btn {
+  position: absolute;
+  bottom: 28px;
+  right: 28px;
+  padding: 0.45rem 1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.78);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.preloader-skip-btn.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.preloader-skip-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ---------- Clean State Cross-Fades & Blur-to-Sharp Reveals ---------- */
+.mode-pane.active {
+  animation: fadeGlideIn 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes fadeGlideIn {
+  from { opacity: 0; transform: translateY(10px); filter: blur(4px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0px); }
+}
+
+.pred-summary-card.is-updated .pred-hero-badge {
+  animation: badgePop 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes badgePop {
+  0% { transform: scale(0.84); filter: blur(4px); }
+  100% { transform: scale(1); filter: blur(0px); }
+}
+
+/* ============================================================================
+   PHASE 2 UI:
+   - 4-Tab Input Bar (Draw Canvas | Image/SVG | Feature Sliders | Upload CSV)
+   - Canvas Brush Size + Undo Controls
+   - Image / SVG Drag-Drop & Preview Box + Clipboard Paste Hint
+   - Toggleable Model Vision (28x28 Input) Box + Top-3 Confidence Bars
+   - Download Full Report (PDF) Animated Button
+   ============================================================================ */
+.input-mode-tabs {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.input-mode-tabs .mode-tab {
+  font-size: 0.66rem;
+  padding: 0.44rem 0.28rem;
+}
+
+.canvas-tools-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.45rem 0.72rem;
+  border-radius: 14px;
+  background: var(--glass-bg-soft);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.brush-control {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.brush-control input[type="range"] {
+  flex: 1 1 auto;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.undo-btn {
+  padding: 0.34rem 0.68rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: var(--glass-bg-soft);
+  color: var(--ink);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.64rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.undo-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Image / SVG Dropzone */
+.img-drop-zone {
+  padding: 1.05rem;
+  border-radius: 20px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.28);
+  background: var(--glass-bg-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: center;
+  transition: border-color 0.22s ease, background-color 0.22s ease;
+}
+
+.img-drop-zone.drag-over {
+  border-color: var(--accent);
+  background: var(--table-row-hover-bg);
+}
+
+.img-drop-zone input[type="file"] {
+  font-size: 0.72rem;
+  max-width: 100%;
+}
+
+.img-upload-preview-wrap {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.65rem;
+  border-radius: 18px;
+  background: var(--glass-bg-soft);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.img-upload-preview-box {
+  width: 92px;
+  height: 92px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  display: grid;
+  place-items: center;
+}
+
+.img-upload-preview-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Model Vision (28x28 Input) + Top-3 Confidence Bars */
+.vision-top3-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1rem;
+  align-items: center;
+  margin-top: 0.9rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.model-vision-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.model-vision-frame {
+  width: 82px;
+  height: 82px;
+  border-radius: 16px;
+  background: rgba(5, 6, 8, 0.92);
+  border: 1.5px solid var(--accent);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  box-shadow: 0 0 18px var(--accent-glow);
+}
+
+.model-vision-frame img {
+  width: 72px;
+  height: 72px;
+  image-rendering: pixelated;
+}
+
+.model-vision-box.is-hidden .model-vision-frame {
+  display: none;
+}
+
+.top3-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.top3-row {
+  display: grid;
+  grid-template-columns: 42px 1fr 52px;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+}
+
+.top3-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--glass-bg-soft);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.top3-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.42);
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+}
+
+.top3-row.first .top3-fill {
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+
+.top3-row.first .top3-digit {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+@media (max-width: 720px) {
+  .input-mode-tabs { grid-template-columns: repeat(2, 1fr); }
+  .vision-top3-grid { grid-template-columns: 1fr; }
+}

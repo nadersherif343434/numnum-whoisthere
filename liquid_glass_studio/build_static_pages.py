@@ -49,6 +49,7 @@ def rewrite_paths(text: str) -> str:
         .replace("'/charts/", "'./charts/")
         .replace('"/api/sample-csv"', '"./data/sample_mnist_test.csv"')
         .replace('"/api/summary"', '"./data/static_bundle.json"')
+        .replace('"/api/report/pdf"', '"./data/NumNum_Full_Project_Report.pdf"')
     )
 
 
@@ -104,15 +105,17 @@ def main() -> None:
         json.dumps(bundle, separators=(",", ":")), encoding="utf-8"
     )
 
-    # 3. Export sample CSV
+    # 3. Export sample CSV & Full Report PDF
     with urllib.request.urlopen(f"{BASE}/api/sample-csv", timeout=20) as r:
         (DOCS_DIR / "data" / "sample_mnist_test.csv").write_bytes(r.read())
+    with urllib.request.urlopen(f"{BASE}/api/report/pdf", timeout=30) as r:
+        (DOCS_DIR / "data" / "NumNum_Full_Project_Report.pdf").write_bytes(r.read())
 
     # 4. Copy static frontend files with relative paths
     index_html = rewrite_paths((STATIC_SRC / "index.html").read_text(encoding="utf-8"))
     (DOCS_DIR / "index.html").write_text(index_html, encoding="utf-8")
 
-    for name in ("styles.css", "living-bg.js", "physics.js"):
+    for name in ("styles.css", "living-bg.js", "physics.js", "scene3d.js"):
         txt = rewrite_paths((STATIC_SRC / name).read_text(encoding="utf-8"))
         (DOCS_DIR / "static" / name).write_text(txt, encoding="utf-8")
 
@@ -371,6 +374,61 @@ async function ensureStaticBundle() {
     if (statusTag) statusTag.textContent = "Models Live";
     await loadSampleDigit(7, true);
   } catch {""",
+        1,
+    )
+
+    # Keep PDF links pointing to static PDF on GitHub Pages
+    app_js = app_js.replace(
+        "if (a && a.getAttribute(\"href\")?.startsWith(\"/api/report/pdf\")) {\n      a.href = `/api/report/pdf${pdfQs}`;\n    }",
+        "if (a) { a.href = \"./data/NumNum_Full_Project_Report.pdf\"; }",
+        1,
+    )
+
+    # Static fallback for Image / SVG upload matching
+    app_js = app_js.replace(
+        """async function runImagePrediction() {
+  if (!uploadedImageDataUrl) {
+    if (pgStatus) pgStatus.textContent = "Upload a PNG/JPG/WebP/BMP/SVG image or press Ctrl+V first.";
+    return;
+  }
+  if (pgStatus) pgStatus.textContent = "Preprocessing image (bbox crop + centroid + dilation) & running inference…";
+  try {
+    const res = await fetch("/api/predict", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ image_data: uploadedImageDataUrl, algo: selectedAlgo }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+    renderPrediction(data);
+    if (pgStatus) pgStatus.textContent = `Image Predicted ${data.classification.prediction} (${(data.classification.confidence * 100).toFixed(1)}%) → ${data.clustering.algo_label} C${data.clustering.cluster_id}.`;
+  } catch (err) {
+    if (pgStatus) pgStatus.textContent = `Image error: ${err.message}`;
+  }
+}""",
+        """async function runImagePrediction() {
+  if (!uploadedImageDataUrl) {
+    if (pgStatus) pgStatus.textContent = "Upload a PNG/JPG/WebP/BMP/SVG image or press Ctrl+V first.";
+    return;
+  }
+  try {
+    const bundle = await ensureStaticBundle();
+    const img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = uploadedImageDataUrl; });
+    const off = document.createElement("canvas"); off.width = 28; off.height = 28;
+    const oCtx = off.getContext("2d"); oCtx.drawImage(img, 0, 0, 28, 28);
+    const d = oCtx.getImageData(0, 0, 28, 28).data;
+    const px = new Array(784);
+    for (let i = 0; i < 784; i++) px[i] = 1 - ((d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / (3 * 255));
+    const matched = nearestStaticDigit(px);
+    const algoKey = selectedAlgo.startsWith("agg") ? "agglomerative" : "kmeans";
+    const data = bundle.predictions[algoKey][String(matched)];
+    renderPrediction(data);
+    if (pgStatus) pgStatus.textContent = `Static match · Predicted ${data.classification.prediction} (${(data.classification.confidence * 100).toFixed(1)}%) → ${data.clustering.algo_label} C${data.clustering.cluster_id}.`;
+  } catch (err) {
+    if (pgStatus) pgStatus.textContent = `Image error: ${err.message}`;
+  }
+}""",
         1,
     )
 

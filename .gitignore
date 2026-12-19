@@ -1,9 +1,50 @@
+# Python / Caches
 **/__pycache__/
 *.pyc
 *.pyo
+.venv/
+venv/
+.cache/
+.env
+.env.*
+
+# Node / Build
+node_modules/
+.next/
+dist/
+build/
+
+# OS
 .DS_Store
 Thumbs.db
-artifacts_quick/
-numnum_whoisthere_Phase1/artifacts/models.joblib
+
+# Datasets & Raw Archives
+data/
+!docs/data/
+!docs/data/**
+dataset/
+datasets/
+*.npz
+*.idx*-ubyte
+*.idx*-ubyte.gz
 numnum_whoisthere_Phase1/data/
 numnum_whoisthere_Phase2/data/
+
+# Large / Duplicate Trained Model Weights
+artifacts_quick/
+models/
+weights/
+checkpoints/
+*.h5
+*.keras
+*.pt
+*.pth
+*.onnx
+*.pb
+*.ckpt
+*.safetensors
+*.pkl
+numnum_whoisthere_Phase1/artifacts/models.joblib
+
+# Generated Submission Archives
+*.zip

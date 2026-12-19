@@ -50,6 +50,7 @@ import data  # noqa: E402
 from algorithms import agglomerative as agglom_algo  # noqa: E402
 from algorithms import kmeans as kmeans_algo  # noqa: E402
 from models import UNSUPERVISED  # noqa: E402
+from report_pdf import build_full_report_pdf  # noqa: E402
 
 P1_CHARTS = PHASE2_DIR / "artifacts" / "charts"
 P2_CHARTS = PHASE2_DIR / "artifacts" / "charts_phase2"
@@ -325,7 +326,15 @@ def _array_to_png_data_url(img_01: np.ndarray, size: int = 112, transparent: boo
 
 
 def _preprocess_canvas_image(data_url: str) -> np.ndarray:
-    """Converts a drawn HTML5 canvas PNG into a centered 28x28 MNIST [0..1] flat array."""
+    """Converts drawn canvas / PNG / JPG / WebP / BMP / rasterized SVG into an MNIST-aligned 28x28 [0..1] array.
+
+    Enhanced specifically to prevent thin handwritten 7s from being misclassified as 1s:
+      1. Auto-detects transparent alpha strokes vs opaque light/dark backgrounds (auto polarity).
+      2. Tight bounding-box crop around non-empty ink pixels with small margin.
+      3. Subtle morphological dilation to preserve thin horizontal strokes (top bar of '7') before downsampling.
+      4. Strict aspect-ratio-preserving resize so longest side fits 20x20 using smooth BILINEAR filtering.
+      5. Center-of-mass (centroid) alignment inside 28x28 + gentle Gaussian anti-aliasing + robust normalization.
+    """
     _, b64 = data_url.split(",", 1) if "," in data_url else ("", data_url)
     raw = base64.b64decode(b64)
     img = Image.open(io.BytesIO(raw)).convert("RGBA")
@@ -336,39 +345,64 @@ def _preprocess_canvas_image(data_url: str) -> np.ndarray:
     lum = 0.299 * rgb[..., 0] + 0.587 * rgb[..., 1] + 0.114 * rgb[..., 2]
 
     if alpha.mean() < 0.85:
-        gray = alpha
+        # Transparent background: check whether ink RGB is dark (e.g. black SVG on transparent) or light
+        ink_mask = alpha > 0.15
+        if np.any(ink_mask):
+            gray = alpha
+        else:
+            gray = np.zeros_like(alpha)
     else:
+        # Opaque background: detect perimeter luminance and invert dark-on-light images
         border = np.concatenate([lum[0, :], lum[-1, :], lum[:, 0], lum[:, -1]])
-        gray = (1.0 - lum) if border.mean() > 0.5 else lum
+        gray = (1.0 - lum) if float(np.median(border)) > 0.5 else lum
 
     gray = np.clip(gray, 0.0, 1.0)
-    mask = gray > 0.08
+    mask = gray > 0.06
     if not np.any(mask):
         return np.zeros((1, 784), dtype=np.float32)
 
+    # Tight bounding-box crop around ink
     ys, xs = np.where(mask)
-    crop = gray[int(ys.min()):int(ys.max()) + 1, int(xs.min()):int(xs.max()) + 1]
+    pad = 2
+    y0 = max(0, int(ys.min()) - pad)
+    y1 = min(gray.shape[0], int(ys.max()) + 1 + pad)
+    x0 = max(0, int(xs.min()) - pad)
+    x1 = min(gray.shape[1], int(xs.max()) + 1 + pad)
+    crop = gray[y0:y1, x0:x1]
 
+    # Preserve thin horizontal strokes (critical for '7' top bar vs '1') using proportional dilation
     h, w = crop.shape
-    scale = 20.0 / max(h, w, 1)
-    new_h, new_w = max(1, int(round(h * scale))), max(1, int(round(w * scale)))
-    crop_resized = Image.fromarray(np.round(crop * 255.0).astype(np.uint8), mode="L").resize(
-        (new_w, new_h), Image.Resampling.LANCZOS
-    )
+    max_dim = max(h, w, 1)
+    if max_dim >= 40:
+        dil_size = max(2, min(7, int(round(max_dim / 36.0))))
+        crop = ndimage.grey_dilation(crop, size=(dil_size, dil_size))
+
+    # Strict aspect-ratio-preserving resize so longest side fits 20px using smooth BILINEAR resampling
+    scale = 20.0 / max_dim
+    new_h = max(1, int(round(h * scale)))
+    new_w = max(1, int(round(w * scale)))
+    crop_pil = Image.fromarray(np.round(np.clip(crop, 0.0, 1.0) * 255.0).astype(np.uint8), mode="L")
+    crop_resized = crop_pil.resize((new_w, new_h), Image.Resampling.BILINEAR)
     resized_arr = np.asarray(crop_resized, dtype=np.float32) / 255.0
 
+    # Place inside 28x28 frame and align by Center of Mass (standard MNIST normalization)
     canvas = np.zeros((28, 28), dtype=np.float32)
-    y_off, x_off = (28 - new_h) // 2, (28 - new_w) // 2
+    y_off = (28 - new_h) // 2
+    x_off = (28 - new_w) // 2
     canvas[y_off:y_off + new_h, x_off:x_off + new_w] = resized_arr
 
     if float(canvas.sum()) > 1e-4:
         cy, cx = ndimage.center_of_mass(canvas)
-        canvas = ndimage.shift(canvas, shift=(13.5 - float(cy), 13.5 - float(cx)), order=1, mode="constant", cval=0.0)
+        shift_y = 13.5 - float(cy)
+        shift_x = 13.5 - float(cx)
+        canvas = ndimage.shift(canvas, shift=(shift_y, shift_x), order=1, mode="constant", cval=0.0)
 
-    canvas = np.clip(canvas, 0.0, 1.0)
-    mx = float(canvas.max())
-    if mx > 0.1:
-        canvas = np.clip(canvas / mx, 0.0, 1.0)
+    # Gentle anti-aliasing + robust 99th-percentile contrast normalization
+    canvas = ndimage.gaussian_filter(np.clip(canvas, 0.0, 1.0), sigma=0.35)
+    nz = canvas[canvas > 0.05]
+    ref = float(np.percentile(nz, 98)) if nz.size > 0 else float(canvas.max())
+    if ref > 0.08:
+        canvas = np.clip(canvas / ref, 0.0, 1.0)
     return canvas.reshape(1, 784).astype(np.float32)
 
 
@@ -489,13 +523,19 @@ def _run_single_inference(x_01: np.ndarray, algo: str) -> dict[str, Any]:
         for item in res["nearest_records"]
     ]
 
+    top3_idx = np.argsort(best_probs)[::-1][:3]
+    top3 = [{"digit": int(d), "prob": round(float(best_probs[d]), 4)} for d in top3_idx]
+    preview_url = _array_to_png_data_url(x_01, size=140)
+
     return {
-        "input_preview": _array_to_png_data_url(x_01, size=112),
+        "input_preview": preview_url,
+        "model_vision_url": preview_url,
         "classification": {
             "model_name": STATE.clf_bundle["model_name"],
             "prediction": best_pred,
             "confidence": round(float(best_probs[best_pred]), 4),
             "probabilities": [round(float(p), 4) for p in best_probs],
+            "top3": top3,
         },
         "voting": voting,
         "clustering": {
@@ -739,6 +779,29 @@ async def api_predict_csv(
         "dropped_columns": dropped_cols,
         "records": records,
     })
+
+
+@app.get("/api/report/pdf")
+def api_report_pdf(
+    last_pred: str | None = None,
+    last_conf: str | None = None,
+    last_cluster: str | None = None,
+    last_algo: str | None = None,
+) -> Response:
+    latest = None
+    if last_pred is not None:
+        latest = {
+            "pred": last_pred,
+            "conf": last_conf or "—",
+            "cluster": last_cluster or "—",
+            "algo": last_algo or "—",
+        }
+    pdf_bytes = build_full_report_pdf(P1_CHARTS, P2_CHARTS, latest_prediction=latest)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="NumNum_Full_Project_Report.pdf"'},
+    )
 
 
 if __name__ == "__main__":

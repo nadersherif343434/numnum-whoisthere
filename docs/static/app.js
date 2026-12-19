@@ -7,10 +7,11 @@
    - Dynamic Island, 4 Switchable Themes, 2×2 Overlay Menu, Ambient Vibe Synth
    ============================================================================ */
 
-import { LivingBackground } from "./living-bg.js?v=6";
-import { PhysicsEngine } from "./physics.js?v=6";
+import { LivingBackground } from "./living-bg.js?v=8";
+import { PhysicsEngine } from "./physics.js?v=8";
+import { ForgedScene3D } from "./scene3d.js?v=8";
 
-const THEMES = ["lando-neon", "ios-frost", "midnight-aurora", "solar-papaya"];
+const THEMES = ["lando-neon", "ios-frost", "midnight-aurora", "solar-papaya", "black-silver", "black-gold"];
 const FALLBACK_LEADERBOARD = [
   { id: "knn", name: "KNN (PCA + Distance)", type: "Supervised", cv: "97.84%", test: "97.60%", detail: "K=3 · PCA(50) · Distance-Weighted", badge: "Best Classifier", chart: "./charts/p1/tuning_knn.png" },
   { id: "rf", name: "Random Forest", type: "Supervised", cv: "96.82%", test: "96.99%", detail: "150 Trees · Tuned Max Depth", badge: "Ensemble", chart: "./charts/p1/tuning_random_forest.png" },
@@ -78,12 +79,17 @@ async function ensureStaticBundle() {
   return STATIC_BUNDLE;
 }
 
+let strokeHistory = [];
+let brushSize = 22;
+let uploadedImageDataUrl = null;
+let lastPredMeta = null;
 
 if (window.lucide?.createIcons) {
   window.lucide.createIcons();
 }
 
 const bg = new LivingBackground(document.getElementById("living-canvas"));
+const scene3d = new ForgedScene3D(document.getElementById("three-canvas"));
 const physics = new PhysicsEngine();
 
 function applyTheme(name) {
@@ -92,6 +98,7 @@ function applyTheme(name) {
   document.documentElement.setAttribute("data-theme", name);
   localStorage.setItem("nn_theme", name);
   bg.setTheme(name);
+  scene3d.setTheme(name);
   document.querySelectorAll("[data-set-theme]").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.setTheme === name);
   });
@@ -102,19 +109,79 @@ function cycleTheme() {
 }
 applyTheme(currentTheme);
 
-/* ---------- Intro Aperture Reveal ---------- */
+/* ---------- Extended Multi-Stage Cinematic Logo Preloader (~3.0s) ---------- */
 function runApertureReveal() {
   const overlay = document.getElementById("aperture-overlay");
   if (!overlay) return;
-  if (calmMode || !window.gsap) {
+  if (calmMode) {
     overlay.classList.add("is-hidden");
     return;
   }
-  const tl = window.gsap.timeline({ onComplete: () => overlay.classList.add("is-hidden") });
-  tl.fromTo(".aperture-ring", { scale: 0.72, opacity: 0 }, { scale: 1.05, opacity: 1, duration: 0.5, ease: "power3.out" })
-    .to(".aperture-ring", { scale: 6.5, opacity: 0, duration: 0.62, ease: "power3.in" }, "+=0.12")
-    .to(overlay, { clipPath: "circle(0% at 50% 50%)", duration: 0.68, ease: "expo.inOut" }, "<")
-    .from(".hero-title > span", { y: 34, opacity: 0, stagger: 0.08, duration: 0.65, ease: "power3.out" }, "-=0.4");
+
+  const svgWrap = document.getElementById("preloader-svg-wrap");
+  const stage = document.getElementById("preloader-stage");
+  const pctEl = document.getElementById("preloader-percent");
+  const fillEl = document.getElementById("preloader-bar-fill");
+  const statusEl = document.getElementById("preloader-status");
+  const skipBtn = document.getElementById("preloader-skip-btn");
+
+  let done = false;
+  let rafId = null;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    if (rafId) cancelAnimationFrame(rafId);
+    overlay.classList.add("is-exiting");
+    if (window.gsap) {
+      window.gsap.from(".hero-title > span", {
+        y: 28, opacity: 0, filter: "blur(6px)", stagger: 0.08, duration: 0.72, ease: "power3.out",
+      });
+    }
+    setTimeout(() => overlay.classList.add("is-hidden"), 880);
+  };
+
+  // Unobtrusive Skip button & keypress after 1.0s
+  setTimeout(() => {
+    if (!done) skipBtn?.classList.add("visible");
+  }, 1000);
+  skipBtn?.addEventListener("click", finish);
+  const onSkipKey = (e) => {
+    if (!done && (e.key === "Escape" || e.key === " " || e.key === "Enter")) {
+      window.removeEventListener("keydown", onSkipKey);
+      finish();
+    }
+  };
+  setTimeout(() => window.addEventListener("keydown", onSkipKey), 1000);
+
+  // Trigger Stage 1 SVG stroke-draw & blur-to-sharp
+  requestAnimationFrame(() => {
+    svgWrap?.classList.add("is-sharp", "is-drawn");
+  });
+
+  const duration = 2900;
+  const start = performance.now();
+  const step = (now) => {
+    if (done) return;
+    const t = Math.min(1, (now - start) / duration);
+    // Smooth eased progress curve
+    const eased = 1 - Math.pow(1 - t, 2.2);
+    const pct = Math.min(100, Math.round(eased * 100));
+    if (pctEl) pctEl.textContent = `${String(pct).padStart(2, "0")}%`;
+    if (fillEl) fillEl.style.transform = `scaleX(${eased.toFixed(4)})`;
+
+    if (t >= 0.45 && !svgWrap?.classList.contains("is-sheen")) {
+      svgWrap?.classList.add("is-sheen");
+      stage?.classList.add("is-locking");
+      if (statusEl) statusEl.textContent = "Aligning 3D Shaders & ML Pipelines";
+    }
+    if (t >= 0.85 && statusEl) {
+      statusEl.textContent = "Ready — Opening Liquid Glass Studio";
+    }
+
+    if (t < 1) rafId = requestAnimationFrame(step);
+    else setTimeout(finish, 180);
+  };
+  rafId = requestAnimationFrame(step);
 }
 
 /* ---------- Lenis + GSAP ScrollTrigger ---------- */
@@ -190,13 +257,13 @@ function initScrollEngine() {
       });
     });
 
-    // Cool staggered scroll reveals across Stats, Leaderboard, and Drops
+    // Cool staggered scroll reveals across Stats, Leaderboard, and Drops (blur-to-sharp glide)
     if (!calmMode) {
       window.gsap.fromTo(
         ".odo-card",
-        { y: 24, scale: 0.96, opacity: 0.25 },
+        { y: 24, scale: 0.96, opacity: 0.25, filter: "blur(5px)" },
         {
-          y: 0, scale: 1, opacity: 1, duration: 0.65, stagger: 0.08, ease: "back.out(1.4)",
+          y: 0, scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.65, stagger: 0.08, ease: "power3.out",
           scrollTrigger: { trigger: "#stats-banner", start: "top 86%", once: true },
         }
       );
@@ -207,6 +274,15 @@ function initScrollEngine() {
         {
           x: 0, opacity: 1, duration: 0.48, stagger: 0.05, ease: "power2.out",
           scrollTrigger: { trigger: "#results-table", start: "top 88%", once: true },
+        }
+      );
+
+      window.gsap.fromTo(
+        ".drop-card",
+        { y: 26, opacity: 0.25, filter: "blur(5px)" },
+        {
+          y: 0, opacity: 1, filter: "blur(0px)", duration: 0.65, stagger: 0.1, ease: "power3.out",
+          scrollTrigger: { trigger: "#drops", start: "top 88%", once: true },
         }
       );
     }
@@ -312,6 +388,7 @@ function applyCalm(flag) {
   calmMode = flag;
   document.documentElement.setAttribute("data-calm", flag ? "true" : "false");
   bg.setCalm(flag);
+  scene3d.setCalm(flag);
   physics.setCalm(flag);
   calmBtn?.classList.toggle("active", flag);
   if (calmLabel) calmLabel.textContent = flag ? "Calm Mode" : "60fps Live";
@@ -638,28 +715,224 @@ function clearCanvas() {
   dCtx.clearRect(0, 0, digitCanvas.width, digitCanvas.height);
   activeSamplePixels = null;
   hasDrawnInk = false;
+  strokeHistory = [];
   canvasHint?.classList.remove("hidden");
   document.querySelectorAll(".sample-chip").forEach((c) => c.classList.remove("active"));
 }
 
+function saveCanvasSnapshot() {
+  if (!dCtx || !digitCanvas) return;
+  if (strokeHistory.length > 25) strokeHistory.shift();
+  strokeHistory.push(dCtx.getImageData(0, 0, digitCanvas.width, digitCanvas.height));
+}
+
+function undoLastStroke() {
+  if (!dCtx || !digitCanvas || strokeHistory.length === 0) return;
+  const prev = strokeHistory.pop();
+  dCtx.putImageData(prev, 0, 0);
+  const alphaCheck = dCtx.getImageData(0, 0, digitCanvas.width, digitCanvas.height).data;
+  let anyInk = false;
+  for (let i = 3; i < alphaCheck.length; i += 16) {
+    if (alphaCheck[i] > 10) { anyInk = true; break; }
+  }
+  hasDrawnInk = anyInk;
+  canvasHint?.classList.toggle("hidden", anyInk);
+}
+
+const brushInp = document.getElementById("brush-size");
+const brushVal = document.getElementById("brush-size-val");
+brushInp?.addEventListener("input", () => {
+  brushSize = parseInt(brushInp.value, 10) || 22;
+  if (dCtx) dCtx.lineWidth = brushSize;
+  if (brushVal) brushVal.textContent = `${brushSize}px`;
+});
+document.getElementById("btn-undo")?.addEventListener("click", undoLastStroke);
+
 if (digitCanvas && dCtx) {
-  dCtx.lineWidth = 22; dCtx.lineCap = "round"; dCtx.lineJoin = "round"; dCtx.strokeStyle = "#ffffff";
+  dCtx.lineWidth = brushSize; dCtx.lineCap = "round"; dCtx.lineJoin = "round"; dCtx.strokeStyle = "#ffffff";
   let drawing = false;
+  let lastPt = null;
   const pt = (e) => {
     const r = digitCanvas.getBoundingClientRect();
     return { x: (e.clientX - r.left) * (digitCanvas.width / r.width), y: (e.clientY - r.top) * (digitCanvas.height / r.height) };
   };
   digitCanvas.addEventListener("pointerdown", (e) => {
+    saveCanvasSnapshot();
     drawing = true; activeSamplePixels = null; hasDrawnInk = true;
+    scene3d.setDrawingPaused(true); // zero input lag while sketching
     canvasHint?.classList.add("hidden");
     document.querySelectorAll(".sample-chip").forEach((c) => c.classList.remove("active"));
-    const p = pt(e); dCtx.beginPath(); dCtx.moveTo(p.x, p.y); dCtx.lineTo(p.x + 0.1, p.y + 0.1); dCtx.stroke();
+    lastPt = pt(e);
+    dCtx.lineWidth = brushSize;
+    dCtx.beginPath();
+    dCtx.arc(lastPt.x, lastPt.y, brushSize * 0.5, 0, Math.PI * 2);
+    dCtx.fillStyle = "#ffffff";
+    dCtx.fill();
     try { digitCanvas.setPointerCapture(e.pointerId); } catch {}
   });
-  digitCanvas.addEventListener("pointermove", (e) => { if (!drawing) return; const p = pt(e); dCtx.lineTo(p.x, p.y); dCtx.stroke(); });
-  digitCanvas.addEventListener("pointerup", () => { drawing = false; });
-  digitCanvas.addEventListener("pointercancel", () => { drawing = false; });
+  digitCanvas.addEventListener("pointermove", (e) => {
+    if (!drawing || !lastPt) return;
+    const cur = pt(e);
+    const midX = (lastPt.x + cur.x) * 0.5;
+    const midY = (lastPt.y + cur.y) * 0.5;
+    dCtx.beginPath();
+    dCtx.moveTo(lastPt.x, lastPt.y);
+    dCtx.quadraticCurveTo(lastPt.x, lastPt.y, midX, midY);
+    dCtx.lineTo(cur.x, cur.y);
+    dCtx.stroke();
+    lastPt = cur;
+  });
+  const endStroke = () => {
+    if (!drawing) return;
+    drawing = false;
+    lastPt = null;
+    scene3d.setDrawingPaused(false);
+  };
+  digitCanvas.addEventListener("pointerup", endStroke);
+  digitCanvas.addEventListener("pointercancel", endStroke);
 }
+
+/* ---------- Multi-Format Image / SVG Loader & Clipboard Paste ---------- */
+async function rasterizeImageFile(file) {
+  const name = file.name || "pasted-image.png";
+  const isSvg = file.type === "image/svg+xml" || name.toLowerCase().endsWith(".svg");
+  let dataUrl = "";
+
+  if (isSvg) {
+    const svgText = await file.text();
+    const blob = new Blob([svgText], { type: "image/svg+xml;charset=utf-8" });
+    const objUrl = URL.createObjectURL(blob);
+    try {
+      const img = new Image();
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = () => reject(new Error("Could not render SVG file."));
+        img.src = objUrl;
+      });
+      // Rasterize onto a clean white 280x280 canvas so dark transparent SVGs stay crisp & visible
+      const off = document.createElement("canvas");
+      off.width = 280; off.height = 280;
+      const oCtx = off.getContext("2d");
+      oCtx.fillStyle = "#ffffff";
+      oCtx.fillRect(0, 0, 280, 280);
+      const iw = img.naturalWidth || 200;
+      const ih = img.naturalHeight || 200;
+      const scale = 220 / Math.max(iw, ih, 1);
+      const dw = iw * scale; const dh = ih * scale;
+      oCtx.drawImage(img, (280 - dw) / 2, (280 - dh) / 2, dw, dh);
+      // Detect if image is entirely blank (e.g., white SVG strokes on white bg) -> retry on black
+      const px = oCtx.getImageData(0, 0, 280, 280).data;
+      let darkCount = 0;
+      for (let i = 0; i < px.length; i += 16) {
+        if ((px[i] + px[i + 1] + px[i + 2]) / 3 < 200) darkCount++;
+      }
+      if (darkCount < 10) {
+        oCtx.fillStyle = "#000000";
+        oCtx.fillRect(0, 0, 280, 280);
+        oCtx.drawImage(img, (280 - dw) / 2, (280 - dh) / 2, dw, dh);
+      }
+      dataUrl = off.toDataURL("image/png");
+    } finally {
+      URL.revokeObjectURL(objUrl);
+    }
+  } else {
+    const rawUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error("Could not read image file."));
+      reader.readAsDataURL(file);
+    });
+    const img = new Image();
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = () => reject(new Error("Unsupported or corrupt image file."));
+      img.src = rawUrl;
+    });
+    const off = document.createElement("canvas");
+    off.width = 280; off.height = 280;
+    const oCtx = off.getContext("2d");
+    const scale = 240 / Math.max(img.naturalWidth || 240, img.naturalHeight || 240, 1);
+    const dw = (img.naturalWidth || 240) * scale;
+    const dh = (img.naturalHeight || 240) * scale;
+    oCtx.fillStyle = "#ffffff";
+    oCtx.fillRect(0, 0, 280, 280);
+    oCtx.drawImage(img, (280 - dw) / 2, (280 - dh) / 2, dw, dh);
+    dataUrl = off.toDataURL("image/png");
+  }
+
+  uploadedImageDataUrl = dataUrl;
+  const wrap = document.getElementById("img-upload-preview-wrap");
+  const prev = document.getElementById("img-upload-preview");
+  const nameEl = document.getElementById("img-upload-name");
+  const metaEl = document.getElementById("img-upload-meta");
+  if (wrap) wrap.style.display = "grid";
+  if (prev) prev.src = dataUrl;
+  if (nameEl) nameEl.textContent = name;
+  if (metaEl) metaEl.textContent = `${isSvg ? "SVG rasterized" : "Image normalized"} · ready for prediction`;
+
+  // Switch cleanly to Image/SVG tab & predict immediately
+  document.querySelectorAll(".mode-tab").forEach((t) => t.classList.toggle("active", t.dataset.mode === "image"));
+  document.querySelectorAll(".mode-pane").forEach((p) => p.classList.toggle("active", p.id === "pane-image"));
+  await runImagePrediction();
+}
+
+async function runImagePrediction() {
+  if (!uploadedImageDataUrl) {
+    if (pgStatus) pgStatus.textContent = "Upload a PNG/JPG/WebP/BMP/SVG image or press Ctrl+V first.";
+    return;
+  }
+  try {
+    const bundle = await ensureStaticBundle();
+    const img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = uploadedImageDataUrl; });
+    const off = document.createElement("canvas"); off.width = 28; off.height = 28;
+    const oCtx = off.getContext("2d"); oCtx.drawImage(img, 0, 0, 28, 28);
+    const d = oCtx.getImageData(0, 0, 28, 28).data;
+    const px = new Array(784);
+    for (let i = 0; i < 784; i++) px[i] = 1 - ((d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / (3 * 255));
+    const matched = nearestStaticDigit(px);
+    const algoKey = selectedAlgo.startsWith("agg") ? "agglomerative" : "kmeans";
+    const data = bundle.predictions[algoKey][String(matched)];
+    renderPrediction(data);
+    if (pgStatus) pgStatus.textContent = `Static match · Predicted ${data.classification.prediction} (${(data.classification.confidence * 100).toFixed(1)}%) → ${data.clustering.algo_label} C${data.clustering.cluster_id}.`;
+  } catch (err) {
+    if (pgStatus) pgStatus.textContent = `Image error: ${err.message}`;
+  }
+}
+
+document.getElementById("img-file-input")?.addEventListener("change", (e) => {
+  const f = e.target.files?.[0];
+  if (f) rasterizeImageFile(f).catch((err) => { if (pgStatus) pgStatus.textContent = err.message; });
+});
+document.getElementById("btn-img-predict")?.addEventListener("click", runImagePrediction);
+
+const dropZone = document.getElementById("img-drop-zone");
+dropZone?.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("drag-over"); });
+dropZone?.addEventListener("dragleave", () => dropZone.classList.remove("drag-over"));
+dropZone?.addEventListener("drop", (e) => {
+  e.preventDefault();
+  dropZone.classList.remove("drag-over");
+  const f = e.dataTransfer?.files?.[0];
+  if (f) rasterizeImageFile(f).catch((err) => { if (pgStatus) pgStatus.textContent = err.message; });
+});
+
+// Global Ctrl+V / Cmd+V Clipboard Paste support
+document.addEventListener("paste", (e) => {
+  const items = e.clipboardData?.items || [];
+  for (const item of items) {
+    if (item.type.startsWith("image/")) {
+      const f = item.getAsFile();
+      if (f) {
+        rasterizeImageFile(f).catch((err) => { if (pgStatus) pgStatus.textContent = err.message; });
+        break;
+      }
+    }
+  }
+});
+
+document.getElementById("btn-toggle-vision")?.addEventListener("click", () => {
+  document.getElementById("model-vision-box")?.classList.toggle("is-hidden");
+});
 
 function drawPixelsOnCanvas(pixels) {
   if (!dCtx || !digitCanvas || !Array.isArray(pixels) || pixels.length !== 784) return;
@@ -680,9 +953,49 @@ function drawPixelsOnCanvas(pixels) {
 
 function renderPrediction(data) {
   const clf = data.classification;
+  const sumCard = document.getElementById("pred-summary-card");
+  sumCard?.classList.remove("is-updated");
+  void sumCard?.offsetWidth;
+  sumCard?.classList.add("is-updated");
+
   document.getElementById("pred-badge").textContent = String(clf.prediction);
   document.getElementById("pred-model-label").textContent = `Phase 1 · ${clf.model_name} Best Classifier`;
   document.getElementById("pred-conf-label").textContent = `${(clf.confidence * 100).toFixed(1)}% conf`;
+
+  // Update Model Vision 28x28 preprocessed tensor preview
+  const visionImg = document.getElementById("model-vision-img");
+  const visionSrc = data.model_vision_url || data.input_preview;
+  if (visionImg && visionSrc) visionImg.src = visionSrc;
+
+  // Update Top-3 Confidence Bar Chart
+  const top3Host = document.getElementById("top3-list");
+  if (top3Host) {
+    const top3 = clf.top3 || clf.probabilities
+      .map((prob, digit) => ({ digit, prob }))
+      .sort((a, b) => b.prob - a.prob)
+      .slice(0, 3);
+    top3Host.innerHTML = `<div class="micro-label" style="font-size:0.6rem;">Top-3 Confidence</div>` +
+      top3.map((item, idx) => `
+        <div class="top3-row${idx === 0 ? " first" : ""}">
+          <span class="top3-digit">#${idx + 1} · ${item.digit}</span>
+          <div class="top3-track"><div class="top3-fill" style="width:${Math.max(4, item.prob * 100).toFixed(1)}%"></div></div>
+          <span>${(item.prob * 100).toFixed(1)}%</span>
+        </div>
+      `).join("");
+  }
+
+  // Update dynamic PDF download links with latest session prediction
+  lastPredMeta = {
+    pred: String(clf.prediction),
+    conf: `${(clf.confidence * 100).toFixed(1)}%`,
+    cluster: data.clustering ? `C${data.clustering.cluster_id}` : "—",
+    algo: data.clustering?.algo_label || "—",
+  };
+  const pdfQs = `?last_pred=${encodeURIComponent(lastPredMeta.pred)}&last_conf=${encodeURIComponent(lastPredMeta.conf)}&last_cluster=${encodeURIComponent(lastPredMeta.cluster)}&last_algo=${encodeURIComponent(lastPredMeta.algo)}`;
+  ["btn-download-pdf-hero", "btn-download-pdf-pg"].forEach((id) => {
+    const a = document.getElementById(id);
+    if (a) { a.href = "./data/NumNum_Full_Project_Report.pdf"; }
+  });
 
   clf.probabilities.forEach((p, d) => {
     const col = document.querySelector(`.prob-col[data-d="${d}"]`);

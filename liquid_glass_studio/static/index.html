@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=6" />
+  <link rel="stylesheet" href="/static/styles.css?v=8" />
 </head>
 <body>
   <div id="scroll-progress" aria-hidden="true"></div>
@@ -22,18 +22,31 @@
     </defs>
   </svg>
 
-  <!-- Always-Active Living Mesh Background -->
+  <!-- Always-Active Living Mesh Background + Real-Time Three.js 3D Layer -->
   <canvas id="living-canvas" aria-hidden="true"></canvas>
+  <canvas id="three-canvas" aria-hidden="true"></canvas>
   <div class="noise-overlay" aria-hidden="true"></div>
 
-  <!-- Intro Aperture Reveal -->
+  <!-- Extended Multi-Stage Cinematic Logo Preloader (~3.0s) -->
   <div id="aperture-overlay" aria-hidden="true">
-    <div class="aperture-ring glass-orb">
-      <span class="aperture-monogram">NN</span>
+    <div class="preloader-stage" id="preloader-stage">
+      <div class="preloader-ring-outer"></div>
+      <div class="preloader-ring-inner"></div>
+      <div class="preloader-svg-wrap glass-orb" id="preloader-svg-wrap">
+        <svg class="preloader-logo-svg" viewBox="0 0 140 72" aria-label="NN monogram">
+          <path class="preloader-stroke" d="M18 58 L18 14 L56 58 L56 14" />
+          <path class="preloader-stroke" d="M84 58 L84 14 L122 58 L122 14" />
+        </svg>
+      </div>
     </div>
-    <span class="aperture-caption">Initializing Liquid Glass ML Studio</span>
+    <div class="preloader-progress-wrap">
+      <span class="preloader-percent" id="preloader-percent">00%</span>
+      <div class="preloader-bar"><div class="preloader-bar-fill" id="preloader-bar-fill"></div></div>
+      <span class="aperture-caption" id="preloader-status">Initializing Forged 3D Studio</span>
+    </div>
+    <button type="button" class="preloader-skip-btn" id="preloader-skip-btn">Skip Intro</button>
   </div>
-  <script>setTimeout(function(){var e=document.getElementById('aperture-overlay');if(e)e.classList.add('is-hidden');},3200);</script>
+  <script>setTimeout(function(){var e=document.getElementById('aperture-overlay');if(e)e.classList.add('is-hidden');},5200);</script>
 
   <!-- Top Left Brand Pill -->
   <a href="#hero" class="top-brand-pill glass-surface" data-cursor="HOME" data-scroll-to="#hero">
@@ -74,6 +87,14 @@
             <button type="button" class="theme-chip" data-set-theme="solar-papaya" data-cursor="THEME">
               <span class="swatch-dot" style="background:linear-gradient(135deg,#110c09,#ff6b00,#ffb020);"></span>
               <span>Papaya</span>
+            </button>
+            <button type="button" class="theme-chip" data-set-theme="black-silver" data-cursor="THEME">
+              <span class="swatch-dot" style="background:linear-gradient(135deg,#050507,#e2e8f0,#94a3b8);"></span>
+              <span>Silver</span>
+            </button>
+            <button type="button" class="theme-chip" data-set-theme="black-gold" data-cursor="THEME">
+              <span class="swatch-dot" style="background:linear-gradient(135deg,#060605,#d4af37,#f5d061);"></span>
+              <span>Gold</span>
             </button>
           </div>
           <div class="island-controls-row">
@@ -246,6 +267,10 @@
               <i data-lucide="rotate-ccw" style="width:15px;height:15px;"></i>
               <span>Reset Orbs</span>
             </button>
+            <a href="/api/report/pdf" class="glass-btn" id="btn-download-pdf-hero" download="NumNum_Full_Project_Report.pdf" data-cursor="PDF">
+              <i data-lucide="file-text" style="width:15px;height:15px;color:var(--accent);"></i>
+              <span>Full Report (PDF)</span>
+            </a>
           </div>
         </div>
 
@@ -434,7 +459,13 @@
             <span class="micro-label">Powered Directly by best_classifier.joblib &amp; best_clustering.joblib</span>
             <h2 class="section-title font-display">LIVE <span class="accent-text">PLAYGROUND</span></h2>
           </div>
-          <span class="accent-pill-tag"><span class="pulse-dot"></span>Real-Time Inference</span>
+          <div style="display:flex;align-items:center;gap:0.55rem;flex-wrap:wrap;">
+            <a href="/api/report/pdf" class="glass-btn" id="btn-download-pdf-pg" download="NumNum_Full_Project_Report.pdf" data-cursor="PDF" style="padding:0.5rem 1rem;font-size:0.78rem;">
+              <i data-lucide="file-down" style="width:14px;height:14px;color:var(--accent);"></i>
+              <span>Download Full Report (PDF)</span>
+            </a>
+            <span class="accent-pill-tag"><span class="pulse-dot"></span>Real-Time Inference</span>
+          </div>
         </div>
 
         <div class="playground-grid">
@@ -446,9 +477,10 @@
             </div>
 
             <div class="input-mode-tabs" role="tablist" aria-label="Input mode">
-              <button type="button" class="mode-tab active" data-mode="draw" role="tab">Draw Canvas</button>
-              <button type="button" class="mode-tab" data-mode="sliders" role="tab">Feature Sliders</button>
-              <button type="button" class="mode-tab" data-mode="csv" role="tab">Upload CSV</button>
+              <button type="button" class="mode-tab active" data-mode="draw" role="tab">Draw</button>
+              <button type="button" class="mode-tab" data-mode="image" role="tab">Image / SVG</button>
+              <button type="button" class="mode-tab" data-mode="sliders" role="tab">Sliders</button>
+              <button type="button" class="mode-tab" data-mode="csv" role="tab">CSV</button>
             </div>
 
             <div class="algo-switch" role="group" aria-label="Clustering algorithm">
@@ -460,7 +492,19 @@
             <div id="pane-draw" class="mode-pane active">
               <div class="canvas-frame" data-cursor="DRAW">
                 <canvas id="digit-canvas" width="280" height="280"></canvas>
-                <div class="canvas-hint" id="canvas-hint">Sketch here or tap 0–9</div>
+                <div class="canvas-hint" id="canvas-hint">Sketch here · tap 0–9 · Ctrl+V paste</div>
+              </div>
+
+              <div class="canvas-tools-row">
+                <div class="brush-control">
+                  <span class="micro-label" style="font-size:0.58rem;">Brush</span>
+                  <input type="range" id="brush-size" min="12" max="34" step="2" value="22" aria-label="Brush size" />
+                  <span class="micro-label" id="brush-size-val" style="font-size:0.62rem;color:var(--accent);">22px</span>
+                </div>
+                <button type="button" class="undo-btn" id="btn-undo" title="Undo last stroke">
+                  <i data-lucide="undo-2" style="width:12px;height:12px;"></i>
+                  <span>Undo</span>
+                </button>
               </div>
 
               <div>
@@ -489,6 +533,31 @@
                   <span>Clear</span>
                 </button>
               </div>
+            </div>
+
+            <!-- Mode 1B: Multi-Format Image / SVG Upload & Clipboard Paste -->
+            <div id="pane-image" class="mode-pane">
+              <div class="img-drop-zone" id="img-drop-zone">
+                <i data-lucide="image-plus" style="width:26px;height:26px;color:var(--accent);"></i>
+                <div style="font-size:0.8rem;font-weight:600;">Drop PNG, JPG, WebP, BMP, or SVG</div>
+                <div style="font-size:0.68rem;color:var(--muted);">Or press <b>Ctrl+V / Cmd+V</b> anywhere to paste an image. Auto-inverts dark/light backgrounds &amp; rasterizes transparent SVGs cleanly.</div>
+                <input type="file" id="img-file-input" accept=".png,.jpg,.jpeg,.webp,.bmp,.svg,image/*" />
+              </div>
+
+              <div class="img-upload-preview-wrap" id="img-upload-preview-wrap" style="display:none;">
+                <div class="img-upload-preview-box">
+                  <img id="img-upload-preview" src="" alt="Uploaded digit preview" />
+                </div>
+                <div style="display:flex;flex-direction:column;gap:0.35rem;min-width:0;">
+                  <span class="micro-label" id="img-upload-name" style="color:var(--accent);font-size:0.62rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">image.png</span>
+                  <span style="font-size:0.72rem;color:var(--muted);" id="img-upload-meta">Ready for preprocessing &amp; inference</span>
+                </div>
+              </div>
+
+              <button type="button" id="btn-img-predict" class="glass-btn primary" data-cursor="OPEN">
+                <i data-lucide="sparkles" style="width:15px;height:15px;"></i>
+                <span>Predict Uploaded Image</span>
+              </button>
             </div>
 
             <!-- Mode 2: PCA Feature Sliders (Bonus Part 1 Option 2) -->
@@ -553,14 +622,32 @@
 
           <!-- Right: Live Classification + 10-Model Voting + Cluster + 5 Nearest Neighbors -->
           <div class="output-panel">
-            <div class="pred-summary-card glass-card">
+            <div class="pred-summary-card glass-card" id="pred-summary-card">
               <div class="pred-hero-badge" id="pred-badge">–</div>
-              <div>
+              <div style="min-width:0;">
                 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0.5rem;">
                   <span class="micro-label" id="pred-model-label">Phase 1 · KNN Best Classifier</span>
                   <span class="accent-text" style="font-family:'JetBrains Mono',monospace;font-size:0.86rem;font-weight:700;" id="pred-conf-label">—% conf</span>
                 </div>
                 <div class="prob-bars" id="prob-bars"></div>
+
+                <div class="vision-top3-grid">
+                  <div class="model-vision-box" id="model-vision-box">
+                    <button type="button" class="undo-btn" id="btn-toggle-vision" title="Toggle Model Vision 28x28 preview">
+                      <i data-lucide="eye" style="width:12px;height:12px;"></i>
+                      <span>Model Vision</span>
+                    </button>
+                    <div class="model-vision-frame">
+                      <img id="model-vision-img" src="" alt="Preprocessed 28x28 input tensor" />
+                    </div>
+                  </div>
+                  <div class="top3-list" id="top3-list">
+                    <div class="micro-label" style="font-size:0.6rem;">Top-3 Confidence</div>
+                    <div class="top3-row first"><span class="top3-digit">–</span><div class="top3-track"><div class="top3-fill" style="width:4%"></div></div><span>—%</span></div>
+                    <div class="top3-row"><span class="top3-digit">–</span><div class="top3-track"><div class="top3-fill" style="width:4%"></div></div><span>—%</span></div>
+                    <div class="top3-row"><span class="top3-digit">–</span><div class="top3-track"><div class="top3-fill" style="width:4%"></div></div><span>—%</span></div>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -841,6 +928,6 @@
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script type="module" src="/static/app.js?v=6"></script>
+  <script type="module" src="/static/app.js?v=8"></script>
 </body>
 </html>
