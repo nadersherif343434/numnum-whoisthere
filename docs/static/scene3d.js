@@ -15,13 +15,13 @@ import {
   createShockwaveMaterial,
   createPlexusTerrainMaterial,
   createVortexRippleMaterial,
-} from "./materialization-shader.js?v=13";
+} from "./materialization-shader.js?v=14";
 import {
   MONOLITH_SPECS,
   applyScrollChoreography,
-} from "./scroll-choreography.js?v=13";
-import { StartupIntro3D } from "./startup-intro-3d.js?v=13";
-import { createDigitGeometry } from "./digits3d.js?v=13";
+} from "./scroll-choreography.js?v=14";
+import { StartupIntro3D } from "./startup-intro-3d.js?v=14";
+import { createDigitGeometry } from "./digits3d.js?v=14";
 
 const THREE_CDN = "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
@@ -193,19 +193,6 @@ export class ForgedScene3D {
         heroGroup.add(mesh);
         this.segments.push(mesh);
       });
-
-      // Subtle glowing ambient halo behind the floating 3D numerals (replaces old white core block)
-      const haloGeo = new THREE.TorusGeometry(2.6, 0.012, 10, 120);
-      const haloMat = new THREE.MeshBasicMaterial({
-        color: css.accent,
-        transparent: true,
-        opacity: 0.24,
-      });
-      const haloMesh = new THREE.Mesh(haloGeo, haloMat);
-      haloMesh.position.set(1.6, 0.0, -2.5);
-      heroGroup.add(haloMesh);
-      this.coreMesh = haloMesh;
-      this.coreMat = haloMat;
 
       // ---- STAGE 2 & 3: Plexus Constellation Terrain & Radial Shockwave ----
       const terrainGeo = new THREE.PlaneGeometry(34, 34, isMobile ? 42 : 68, isMobile ? 42 : 68);
@@ -470,7 +457,6 @@ export class ForgedScene3D {
     this.keyLight.color.lerp(this._targets.accent, lf);
     this.rimLight.color.lerp(this._targets.accent2, lf);
     this.coreLight.color.lerp(this._targets.accent, lf);
-    this.coreMat.color.lerp(this._targets.accent, lf);
     this.dMat.color.lerp(this._targets.accent, lf);
     this.vortexStreaks.material.color.lerp(this._targets.accent, lf);
 
@@ -495,10 +481,6 @@ export class ForgedScene3D {
     this.shockMesh.visible = shockP > 0.005 && shockP < 0.99;
 
     // Sculpted 3D Digits 0–9 continuous ambient background animation + materialization
-    this.coreMesh.rotation.z = this.time * 0.16;
-    this.coreMesh.rotation.x = Math.sin(this.time * 0.25) * 0.28;
-    this.coreMat.opacity = 0.08 + solidAmt * 0.22;
-
     this.heroGroup.rotation.y = this.pointer.x * 0.16 + Math.sin(this.time * 0.14) * 0.08;
     this.heroGroup.rotation.x = this.pointer.y * 0.10;
 

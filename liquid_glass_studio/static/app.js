@@ -7,10 +7,10 @@
    - Dynamic Island, 4 Switchable Themes, 2×2 Overlay Menu, Ambient Vibe Synth
    ============================================================================ */
 
-import { LivingBackground } from "./living-bg.js?v=13";
-import { PhysicsEngine } from "./physics.js?v=13";
-import { ForgedScene3D } from "./scene3d.js?v=13";
-import { scrambleText, StudioAudio } from "./scramble-text.js?v=13";
+import { LivingBackground } from "./living-bg.js?v=14";
+import { PhysicsEngine } from "./physics.js?v=14";
+import { ForgedScene3D } from "./scene3d.js?v=14";
+import { scrambleText, StudioAudio } from "./scramble-text.js?v=14";
 
 const THEMES = ["lando-neon", "ios-frost", "midnight-aurora", "solar-papaya", "black-silver", "black-gold"];
 const FALLBACK_LEADERBOARD = [
