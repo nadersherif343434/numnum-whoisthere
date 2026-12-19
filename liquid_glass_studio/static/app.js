@@ -7,10 +7,10 @@
    - Dynamic Island, 4 Switchable Themes, 2×2 Overlay Menu, Ambient Vibe Synth
    ============================================================================ */
 
-import { LivingBackground } from "./living-bg.js?v=9";
-import { PhysicsEngine } from "./physics.js?v=9";
-import { ForgedScene3D } from "./scene3d.js?v=9";
-import { scrambleText, StudioAudio } from "./scramble-text.js?v=9";
+import { LivingBackground } from "./living-bg.js?v=10";
+import { PhysicsEngine } from "./physics.js?v=10";
+import { ForgedScene3D } from "./scene3d.js?v=10";
+import { scrambleText, StudioAudio } from "./scramble-text.js?v=10";
 
 const THEMES = ["lando-neon", "ios-frost", "midnight-aurora", "solar-papaya", "black-silver", "black-gold"];
 const FALLBACK_LEADERBOARD = [
@@ -56,34 +56,29 @@ const segCalloutTag = document.getElementById("seg-callout-tag");
 const monolithCalloutsHost = document.getElementById("monolith-callouts");
 
 let hudScrambled = false;
+let uiRevealedOnce = false;
 function revealIglooHUD() {
+  if (!uiRevealedOnce) {
+    uiRevealedOnce = true;
+    document.body.classList.remove("ui-intro-hidden");
+    document.body.classList.add("ui-intro-ready");
+  }
   const hud = document.getElementById("igloo-hud");
   if (!hud) return;
   hud.classList.add("is-visible");
   if (!hudScrambled) {
     hudScrambled = true;
-    scrambleText(document.getElementById("hud-tl"), "NUMNUM © 2026 · FCIT", { duration: 900, delay: 40 });
-    scrambleText(document.getElementById("hud-tr"), "DUAL-PHASE MNIST · 3D STUDIO", { duration: 1050, delay: 160 });
-    scrambleText(document.getElementById("hud-scroll-hint"), "SCROLL DOWN TO DISCOVER", { duration: 950, delay: 260 });
+    scrambleText(document.getElementById("hud-tl"), "NUMNUM © 2026 · FCIT", { duration: 750, delay: 40 });
+    scrambleText(document.getElementById("hud-tr"), "DUAL-PHASE MNIST · 3D STUDIO", { duration: 850, delay: 120 });
+    scrambleText(document.getElementById("hud-scroll-hint"), "SCROLL DOWN TO DISCOVER", { duration: 800, delay: 180 });
   }
 }
 
 const scene3d = new ForgedScene3D(document.getElementById("three-canvas"), {
-  onStage: (stage) => {
-    const overlay = document.getElementById("aperture-overlay");
-    const statusEl = document.getElementById("preloader-status");
-    if (overlay) overlay.classList.toggle("stage-1", stage === 1);
-    if (statusEl) {
-      if (stage === 1) statusEl.textContent = "Initializing 3D World";
-      else if (stage === 2) statusEl.textContent = "Constructing Wireframe & Plexus Grid";
-      else if (stage === 3) statusEl.textContent = "Materializing Solid Geometry";
-      else statusEl.textContent = "Decoding Telemetry HUD";
-    }
+  onRevealUI: () => {
+    revealIglooHUD();
   },
   onIntroDone: () => {
-    const overlay = document.getElementById("aperture-overlay");
-    overlay?.classList.add("is-exiting");
-    setTimeout(() => overlay?.classList.add("is-hidden"), 720);
     revealIglooHUD();
   },
   onSegmentHover: (info) => {
@@ -156,57 +151,20 @@ function cycleTheme() {
 }
 applyTheme(currentTheme);
 
-/* ---------- Zero-Cut Igloo-Style 3D Intro Progress & Skip Controller ---------- */
+/* ---------- Instant 3D Startup Intro (Zero Loading Screen) ---------- */
 function runApertureReveal() {
-  const overlay = document.getElementById("aperture-overlay");
-  if (!overlay) return;
   if (calmMode) {
-    overlay.classList.add("is-hidden");
     scene3d.skipIntro();
     revealIglooHUD();
     return;
   }
-
-  const dots = Array.from(document.querySelectorAll("#micro-dot-bar .micro-dot"));
-  const pctEl = document.getElementById("preloader-percent");
-  const skipBtn = document.getElementById("preloader-skip-btn");
-
-  let done = false;
-  let rafId = null;
-  const finish = () => {
-    if (done) return;
-    done = true;
-    if (rafId) cancelAnimationFrame(rafId);
-    scene3d.skipIntro();
-    overlay.classList.add("is-exiting");
-    setTimeout(() => overlay.classList.add("is-hidden"), 720);
-    revealIglooHUD();
+  // Clicking or scrolling during the 3.5s intro smoothly accelerates handoff (3.2x)
+  const accel = () => {
+    scene3d.accelerateIntro();
   };
-
-  // Unobtrusive Skip button & keypress after 1.0s
-  setTimeout(() => { if (!done) skipBtn?.classList.add("visible"); }, 1000);
-  skipBtn?.addEventListener("click", finish);
-  const onSkipKey = (e) => {
-    if (!done && (e.key === "Escape" || e.key === " " || e.key === "Enter")) {
-      window.removeEventListener("keydown", onSkipKey);
-      finish();
-    }
-  };
-  setTimeout(() => window.addEventListener("keydown", onSkipKey), 1000);
-
-  const duration = 4350;
-  const start = performance.now();
-  const step = (now) => {
-    if (done) return;
-    const t = Math.min(1, (now - start) / duration);
-    const pct = Math.min(100, Math.round(t * 100));
-    if (pctEl) pctEl.textContent = `${String(pct).padStart(2, "0")}%`;
-    const litCount = Math.round(t * dots.length);
-    dots.forEach((d, idx) => d.classList.toggle("lit", idx < litCount));
-    if (t < 1) rafId = requestAnimationFrame(step);
-    else finish();
-  };
-  rafId = requestAnimationFrame(step);
+  window.addEventListener("pointerdown", accel, { once: true, passive: true });
+  window.addEventListener("wheel", accel, { once: true, passive: true });
+  window.addEventListener("touchstart", accel, { once: true, passive: true });
 }
 
 /* ---------- Lenis + GSAP ScrollTrigger ---------- */

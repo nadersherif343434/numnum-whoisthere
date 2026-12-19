@@ -15,11 +15,12 @@ import {
   createShockwaveMaterial,
   createPlexusTerrainMaterial,
   createVortexRippleMaterial,
-} from "./materialization-shader.js?v=9";
+} from "./materialization-shader.js?v=10";
 import {
   MONOLITH_SPECS,
   applyScrollChoreography,
-} from "./scroll-choreography.js?v=9";
+} from "./scroll-choreography.js?v=10";
+import { StartupIntro3D } from "./startup-intro-3d.js?v=10";
 
 const THREE_CDN = "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
@@ -47,7 +48,7 @@ function readThemeCSS() {
 export class ForgedScene3D {
   constructor(canvas, callbacks = {}) {
     this.canvas = canvas;
-    this.callbacks = callbacks; // { onStage(stage, pct), onIntroDone(), onSegmentHover(info), onMonolithsUpdate(list) }
+    this.callbacks = callbacks; // { onRevealUI(), onIntroDone(), onSegmentHover(info), onMonolithsUpdate(list) }
     this.ready = false;
     this.failed = false;
     this.calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -58,10 +59,15 @@ export class ForgedScene3D {
     this.scroll = 0;
     this.rafId = null;
     this.time = 0;
-    this.introStart = null;
     this.introDone = false;
-    this.introSkipped = false;
-    this.lastStage = 0;
+    this.intro = new StartupIntro3D({
+      calm: this.calm,
+      onRevealUI: () => this.callbacks.onRevealUI?.(),
+      onComplete: () => {
+        this.introDone = true;
+        this.callbacks.onIntroDone?.();
+      },
+    });
     this.hoveredSeg = null;
     this.segments = [];
     this.monoliths = [];
@@ -97,7 +103,8 @@ export class ForgedScene3D {
       this.scene = scene;
 
       const camera = new THREE.PerspectiveCamera(46, window.innerWidth / Math.max(window.innerHeight, 1), 0.1, 80);
-      camera.position.set(0, 1.15, 6.4);
+      // Start slightly pulled back & elevated for the sweeping dolly-in
+      camera.position.set(0, this.calm ? 1.15 : 2.55, this.calm ? 6.4 : 11.2);
       this.camera = camera;
 
       // Studio Lighting
@@ -331,13 +338,13 @@ export class ForgedScene3D {
 
       this._bindEvents();
       this.ready = true;
-      this.introStart = this.calm ? performance.now() - 6000 : performance.now();
+      this.intro.lastNow = performance.now();
       this._startLoop();
     } catch (err) {
       this.failed = true;
       this.canvas.style.display = "none";
       console.warn("3D scene fallback:", err?.message || err);
-      this.callbacks.onIntroDone?.();
+      this.intro.forceComplete();
     }
   }
 
@@ -371,14 +378,12 @@ export class ForgedScene3D {
     });
   }
 
+  accelerateIntro() {
+    this.intro?.accelerate();
+  }
+
   skipIntro() {
-    this.introSkipped = true;
-    this.introStart = performance.now() - 6000;
-    if (!this.introDone) {
-      this.introDone = true;
-      this.callbacks.onStage?.(4, 100);
-      this.callbacks.onIntroDone?.();
-    }
+    this.intro?.forceComplete();
   }
 
   setTheme(_name) {
@@ -451,20 +456,8 @@ export class ForgedScene3D {
     this.vortexMat.uniforms.uAccent.value.lerp(this._targets.accent, lf);
     this.vortexMat.uniforms.uAccent2.value.lerp(this._targets.accent2, lf);
 
-    // ---- 0.0s -> 5.5s Continuous Intro Sequence ----
-    const elapsed = this.introStart ? (now - this.introStart) / 1000 : 6;
-    const wireP = Math.max(0, Math.min(1, (elapsed - 1.0) / 1.5));   // Stage 2: 1.0–2.5s
-    const shockP = Math.max(0, Math.min(1, (elapsed - 2.5) / 1.7));  // Stage 3: 2.5–4.2s
-    const stage = elapsed < 1.0 ? 1 : elapsed < 2.5 ? 2 : elapsed < 4.2 ? 3 : 4;
-
-    if (stage !== this.lastStage) {
-      this.lastStage = stage;
-      this.callbacks.onStage?.(stage, Math.min(100, Math.round((elapsed / 5.5) * 100)));
-    }
-    if (!this.introDone && elapsed >= 4.2) {
-      this.introDone = true;
-      this.callbacks.onIntroDone?.();
-    }
+    // ---- 0.0s -> 3.5s Instant 3D Startup Intro (Zero Loading Screen) ----
+    const { wireP, shockP, dollyP, solidAmt, done } = this.intro.tick(now);
 
     this.terrainMat.uniforms.uWireProgress.value = wireP;
     this.terrainMat.uniforms.uShockRadius.value = shockP * 16.0;
@@ -472,7 +465,6 @@ export class ForgedScene3D {
     this.shockMesh.visible = shockP > 0.005 && shockP < 0.99;
 
     // Segmented centerpiece breathing / fracture + wireframe-to-solid transition
-    const solidAmt = Math.min(1, shockP * 1.15);
     const breath = 1.0 + Math.sin(this.time * 1.35) * 0.09;
     this.coreMesh.rotation.y = -this.time * 0.55;
     this.coreMesh.rotation.x = this.time * 0.3;
@@ -506,23 +498,34 @@ export class ForgedScene3D {
       m.userData.orbitMat.color.lerp(this._targets.accent2, lf);
     }
 
-    // Scroll choreography (Hero -> Monolith Space -> Aligned Portal Rings -> Vortex & Ripple Core)
-    applyScrollChoreography({
-      scroll: this.scroll,
-      time: this.time,
-      pointer: this.pointer,
-      calm: this.calm,
-      camera: this.camera,
-      heroGroup: this.heroGroup,
-      monolithGroup: this.monolithGroup,
-      monoliths: this.monoliths,
-      portalGroup: this.portalGroup,
-      portalRings: this.portalRings,
-      vortexMesh: this.vortexMesh,
-      vortexMat: this.vortexMat,
-      terrainMat: this.terrainMat,
-      vortexStreaks: this.vortexStreaks,
-    });
+    // During instant startup intro: smooth sweeping camera dolly-in; afterward: scroll choreography
+    if (!done && this.scroll < 0.04 && !this.calm) {
+      const isNarrow = window.innerWidth < 900;
+      const targetX = (isNarrow ? 0 : 1.15) * dollyP + this.pointer.x * 0.4;
+      const startX = -1.6 * (1 - dollyP);
+      this.camera.position.x = startX + targetX;
+      this.camera.position.y = 2.55 * (1 - dollyP) + 1.15 * dollyP - this.pointer.y * 0.2;
+      this.camera.position.z = 11.2 * (1 - dollyP) + 6.4 * dollyP;
+      this.camera.lookAt(0, 0.25, 0);
+    } else {
+      // Scroll choreography (Hero -> Monolith Space -> Aligned Portal Rings -> Vortex & Ripple Core)
+      applyScrollChoreography({
+        scroll: this.scroll,
+        time: this.time,
+        pointer: this.pointer,
+        calm: this.calm,
+        camera: this.camera,
+        heroGroup: this.heroGroup,
+        monolithGroup: this.monolithGroup,
+        monoliths: this.monoliths,
+        portalGroup: this.portalGroup,
+        portalRings: this.portalRings,
+        vortexMesh: this.vortexMesh,
+        vortexMat: this.vortexMat,
+        terrainMat: this.terrainMat,
+        vortexStreaks: this.vortexStreaks,
+      });
+    }
 
     this.dust.rotation.y = this.time * 0.04;
 

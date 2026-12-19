@@ -3610,3 +3610,51 @@ main { z-index: 10; }
   .hud-bl { bottom: 84px; left: 14px; }
   #seg-callout, #monolith-callouts { display: none; }
 }
+
+/* ============================================================================
+   INSTANT 3D STARTUP INTRO HANDOFF (Zero Loading Screen / v10)
+   UI starts softly hidden while the instant 3D wireframe -> shockwave plays,
+   then glides cleanly in at 2.55s–3.5s (no cut, no flash, no layout shift).
+   ============================================================================ */
+body.ui-intro-hidden main,
+body.ui-intro-hidden .island-anchor,
+body.ui-intro-hidden .top-brand-pill,
+body.ui-intro-hidden .top-menu-pill,
+body.ui-intro-hidden .dock-anchor,
+body.ui-intro-hidden #widget-layer {
+  opacity: 0;
+  transform: translateY(18px);
+  filter: blur(5px);
+  pointer-events: none;
+}
+
+body.ui-intro-hidden .island-anchor,
+body.ui-intro-hidden .dock-anchor {
+  transform: translateX(-50%) translateY(18px);
+}
+
+main,
+.island-anchor,
+.top-brand-pill,
+.top-menu-pill,
+.dock-anchor,
+#widget-layer {
+  transition:
+    opacity 0.78s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.84s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.ui-intro-ready main,
+body.ui-intro-ready .top-brand-pill,
+body.ui-intro-ready .top-menu-pill,
+body.ui-intro-ready #widget-layer {
+  opacity: 1;
+  filter: blur(0px);
+}
+
+body.ui-intro-ready .island-anchor,
+body.ui-intro-ready .dock-anchor {
+  opacity: 1;
+  filter: blur(0px);
+}
